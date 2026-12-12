@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install MSYS2 (gcc + OpenMP)
+        run: |
+          # MSYS2 уже предустановлен на GitHub Actions Windows runners
+          # Проверяем наличие gcc
+          gcc --version || (echo "gcc not found" && exit 1)
+
+      - name: Build C-DLL
+        run: powershell -ExecutionPolicy Bypass -File build_dll.ps1
+
+      - name: Install Python dependencies
+        run: |
+          pip install --upgrade pip
+          pip install -e .[dev]
+
+      - name: Run tests
+        run: pytest
+
+      - name: Smoke test dataset generation
+        run: |
+          python -m satpass_gen.generate_dataset `
+            --config configs/generator_config.yaml `
+            --tle data/sample_tle.txt
+
+      - name: Validate output
+        run: |
+          python -m satpass_gen.validate_output outputs

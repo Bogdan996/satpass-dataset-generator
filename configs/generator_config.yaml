@@ -1,0 +1,90 @@
+# ── Генератор датасета проходов спутников (satpass-gen) ────────────────── #
+# Запуск:
+#   python -m satpass_gen.generate_dataset \
+#     --config configs/generator_config.yaml \
+#     --tle   data/sample_tle.txt
+#
+# Формат TLE-файла: «без имени» — ровно 2 строки на спутник (строка 1, строка 2).
+
+# Станция наблюдения (геодезические координаты WGS84)
+station:
+  lat_deg: 43.741125
+  lon_deg: 42.653815
+  alt_km: 2.080
+
+# Порог видимости (градусы над горизонтом)
+threshold_deg: 5.0
+
+# Число точек наблюдения в одном проходе (якоря)
+n_obs_per_pass: 60
+
+# Окно поиска проходов вокруг эпохи TLE (дни, полный диапазон ±window_days/2)
+window_days: 2.0
+
+# Опциональный сдвиг центра окна relative к эпохе TLE (дни)
+window_center_offset_days: 0.0
+
+# LEO-фильтр по кеплеровым элементам (без пропагации). Отключите, если нужны все классы орбит.
+leo_filter:
+  enabled: true
+  min_mean_motion: 11.25      # оборотов/сутки
+  max_ecc: 0.30
+  min_perigee_km: 160.0
+  max_apogee_km: 2000.0
+
+# Наблюдательный шум (добавляется к Az/El перед вычислением производных)
+observation_noise:
+  enabled: false              # вкл./выкл. шума на якорных углах
+  az_sigma_deg: 0.5           # стандартное отклонение азимута (град)
+  el_sigma_deg: 0.5           # стандартное отклонение угла места (град)
+  derivative_dt_sec: 0.1      # шаг для конечных разностей производных (с)
+  distribution: gaussian      # только gaussian поддерживается
+  seed: 42                    # seed шума (детерминирован по (tle_index, pass_index))
+
+# Пассивный реалистичный шум для пилота окон 60x5с (режим W-IN/W-OUT)
+# При enabled=false поведение бит-в-бит совпадает с legacy.
+observation_noise.passive:
+  enabled: false
+  el_dependent: true          # рост белого шума к горизонту ~ 1/sin(el)
+  el_dep_k: 0.5
+  el_floor_deg: 5.0
+  bias_sigma_deg: 0.2         # константный per-pass сдвиг (калибровка/часы)
+  ou_sigma_deg: 0.2           # OU-процесс (коррелированный шум)
+  ou_tau_s: 5.0               # время корреляции OU (с)
+  rfi_rate: 0.015             # доля импульсных выбросов (RFI)
+  rfi_scale_deg: 5.0          # амплитуда RFI (град)
+  gap_mean_per_pass: 1.0      # среднее число пропусков на проход
+  gap_min_s: 0.5
+  gap_max_s: 3.0
+
+# Компрессия трека (направление A): оконный робастный Huber-фит сырого 10 Гц стрика.
+# fit_los_* — сглаженный ECI LOS, fit_dlos_* — его производная, fit_*_sigma_* — качество фита.
+track_compression:
+  enabled: false
+  sample_dt: 0.1              # дискретизация сырого стрима (с)
+  window_sec: 5.0             # ширина основного окна фита (с)
+  window_sec_list: []         # дополнительные окна (например [10.0, 20.0])
+  poly_order: 2               # степень полинома (2 = квадратичный)
+  huber_iters: 3              # итерации Huber IRLS
+  huber_c: 1.345              # параметр Huber
+  min_window_samples: 8       # минимум отсчётов в окне
+
+# Пилот окон 60x5с (W-IN/W-OUT) для фильтр-сети деноизинга.
+# При отсутствии блока — выключен, legacy-поведение не меняется.
+window_pilot:
+  enabled: false
+  mode: passive               # passive | white | clean
+  passes_per_file: 200        # окон в одном .npz файле
+
+# Выходные чанки
+output:
+  dir: outputs
+  prefix: sat_passes_chunk
+  max_chunk_rows: 245000      # строк в одном parquet-файле
+
+# Параметры выполнения
+runtime:
+  workers: 16                 # число процессов (ядер); 0 = авто (количество CPU)
+  seed: 42                    # основной seed генерации
+  max_satellites: 20000       # лимит спутников для первого прогона (None = все)
+  save_state_every: 500       # сохранять чекпоинт каждые N спутников
