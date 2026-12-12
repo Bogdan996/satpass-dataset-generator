@@ -1,43 +1,47 @@
 # satpass-gen
 
-Генератор обучающих датасетов из TLE-файлов: превращает список двухлинейных элементов (TLE) спутников
-в parquet-чанки с измерениями азимута/угла места (Az/El), производными, forward-таргетами и опциональной
-трек-компрессией. Предназначен для обучения нейросетей орбитальной детерминации и трекинга спутников
-по angles-only измерениям.
+**satpass-gen** generates training datasets from TLE (Two-Line Element) files:
+it turns a list of satellite orbital elements into parquet chunks with azimuth/elevation (Az/El)
+measurements, derivatives, forward targets, and optional track compression.
+Designed for training neural networks on orbit determination and satellite tracking
+from angles-only measurements.
 
-## Возможности
+## Features
 
-* **TLE → parquet**: парсинг TLE через `sgp4`, поиск видимых проходов над станцией, сборка измерений.
-* **91 колонка на проход**: sin/cos Az/El, производные первого и второго порядка, clean-углы, ECI-состояние,
-  forward-таргеты (+1h, +2h, +3h, +1min, +2min, +3min, +10min), observed-arc геометрия.
-* **Шум и трек-компрессия**: опциональное добавление observation_noise к якорным углам, робастный
-  Huber-фит сырого 10 Гц стрика (fit_los/fit_dlos с ковариациями), passive-режим радиолюбительского шума.
-* **Многопроцессность**: генерация по шардам TLE с возобновлением (resume) после прерывания (SIGINT).
-* **C-ускорение**: GMST, Az/El, поиск проходов, квадратичный фит — на C (через ctypes + DLL), OpenMP.
-* **Детерминизм**: генерация бит-в-бит воспроизводима при одинаковом seed.
+* **TLE → parquet**: TLE parsing via `sgp4`, visible-pass search over a ground station,
+  measurement assembly.
+* **91 columns per pass**: sin/cos Az/El, first- and second-order derivatives, clean angles,
+  ECI state vector, forward targets (+1h, +2h, +3h, +1min, +2min, +3min, +10min),
+  observed-arc geometry.
+* **Noise and track compression**: optional observation noise on anchor angles,
+  robust Huber fit of the raw 10 Hz stream (fit_los/fit_dlos with covariances),
+  passive mode for realistic radio noise.
+* **Multiprocessing**: shard-based TLE processing with resume after interruption (SIGINT).
+* **C acceleration**: GMST, Az/El, pass search, quadratic fit — in C (via ctypes + DLL), OpenMP.
+* **Deterministic**: generation is bit-for-bit reproducible with the same seed.
 
-## Быстрый старт
+## Quick Start
 
-### 1. Установка зависимостей
+### 1. Install dependencies
 
 ```powershell
-# Создать и активировать виртуальное окружение
+# Create and activate virtual environment
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 
-# Установить зависимости
+# Install package in editable mode
 pip install -e .
 ```
 
-### 2. Собрать C-DLL (требуется MSYS2 ucrt64 gcc)
+### 2. Build the C DLL (requires MSYS2 ucrt64 gcc)
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File build_dll.ps1
 ```
 
-После сборки появится `ckernels.dll` в корне репозитория.
+After the build, `ckernels.dll` appears in the repository root.
 
-### 3. Запустить генерацию
+### 3. Run generation
 
 ```powershell
 python -m satpass_gen.generate_dataset `
@@ -45,53 +49,63 @@ python -m satpass_gen.generate_dataset `
     --tle   data/sample_tle.txt
 ```
 
-Чанки пишутся в `outputs/sat_passes_chunk_{wid}_{seq:05d}.parquet`.
+Chunks are written to `outputs/sat_passes_chunk_{wid}_{seq:05d}.parquet`.
 
-### 4. Проверить вывод
+### 4. Validate output
 
 ```powershell
 python -m satpass_gen.validate_output outputs
 ```
 
-## Структура вывода
+## Output Structure
 
-Каждый parquet-файл содержит 91 колонку:
+Each parquet file contains 91 columns:
 
-| Группа | Колонки | Описание |
-|--------|---------|----------|
-| Ключи | `tle_index`, `pass_index` | индекс спутника и номер прохода |
-| Временные признаки | `sin_time`, `cos_time`, `sidereal_seconds` | время прохода |
-| Наблюдательные | `sin_Az`, `cos_Az`, `sin_El`, `cos_El` | шумные углы (sin/cos) |
-| Производные | `d_az_dt`, `d_el_dt`, `d2_az_dt2`, `d2_el_dt2` + sin/cos | угловые скорости и ускорения |
-| Чистые углы | `clean_Az_deg`, `clean_El_deg`, `clean_sin_*`, `clean_cos_*` | без шума |
-| Трек-компрессия | `fit_los_*`, `fit_dlos_*`, `fit_rms_rad`, `fit_*_sigma_*` | опционально, при `track_compression.enabled` |
-| Observed arc | `obs_dt_sec`, `obs_los_*`, `obs_sta_*` | геометрия прохода |
-| Состояние T0 | `x_km`, `y_km`, `z_km`, `vx_km_s`, `vy_km_s`, `vz_km_s` | целевое состояние |
-| Forward | `x_1h`, `y_1h`, …, `vz_10min` | распространённое состояние на горизонты |
+| Group | Columns | Description |
+|-------|---------|-------------|
+| Keys | `tle_index`, `pass_index` | satellite index and pass number |
+| Time features | `sin_time`, `cos_time`, `sidereal_seconds` | pass time |
+| Observations | `sin_Az`, `cos_Az`, `sin_El`, `cos_El` | noisy angles (sin/cos) |
+| Derivatives | `d_az_dt`, `d_el_dt`, `d2_az_dt2`, `d2_el_dt2` + sin/cos | angular rates and accelerations |
+| Clean angles | `clean_Az_deg`, `clean_El_deg`, `clean_sin_*`, `clean_cos_*` | noise-free angles |
+| Track compression | `fit_los_*`, `fit_dlos_*`, `fit_rms_rad`, `fit_*_sigma_*` | optional, when `track_compression.enabled` |
+| Observed arc | `obs_dt_sec`, `obs_los_*`, `obs_sta_*` | pass geometry |
+| State T0 | `x_km`, `y_km`, `z_km`, `vx_km_s`, `vy_km_s`, `vz_km_s` | target state |
+| Forward | `x_1h`, `y_1h`, …, `vz_10min` | propagated state at horizons |
 
-## Возобновление после прерывания
+## Resume after Interruption
 
-Каждый воркер пишет атомарный чекпоинт `_state_{worker_id}.json` в директорию вывода.
-При повторном запуске уже обработанные спутники пропускаются, новые чанки не дублируются.
-Для старта с нуля удалите директорию `outputs/`.
+Each worker writes an atomic checkpoint `_state_{worker_id}.json` into the output directory.
+On re-run, already processed satellites are skipped and new chunks are not duplicated.
+To start from scratch, delete the `outputs/` directory.
 
-## Документация
+## Documentation
 
-* [docs/architecture.md](docs/architecture.md) — архитектура конвейера одного спутника.
-* [docs/config_reference.md](docs/config_reference.md) — полное описание всех параметров YAML.
-* [docs/ci_cd.md](docs/ci_cd.md) — запуск CI/CD и сборка релизов.
-* [AGENTS.md](AGENTS.md) — инструкции для кодинг-агентов (контекст, команды, ограничения).
+* [docs/architecture.md](docs/architecture.md) — single-satellite pipeline architecture.
+* [docs/config_reference.md](docs/config_reference.md) — full description of all YAML parameters.
+* [docs/ci_cd.md](docs/ci_cd.md) — CI/CD and release process.
+* [AGENTS.md](AGENTS.md) — instructions for coding agents (context, commands, constraints).
+* [README_RU.md](README_RU.md) — Russian version of this document.
 
-## Требования
+## Requirements
 
 * Python 3.10+
-* Windows (MSYS2 ucrt64 gcc для сборки C-DLL)
-* Зависимости: `numpy`, `PyYAML`, `pyarrow`, `scipy`, `sgp4`
+* Windows (MSYS2 ucrt64 gcc for C-DLL build)
+* Dependencies: `numpy`, `PyYAML`, `pyarrow`, `scipy`, `sgp4`
 
-## Лицензия
+## License
 
-MIT — см. [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE).
 
-## Автор
+## Author
 
 Bog_Don
+
+## Citation
+
+If you use this generator in your research, please cite:
+
+```
+Bog_Don. satpass-gen: TLE to parquet dataset generator for satellite observation arcs.
+https://github.com/Bog_Don/satpass-dataset-generator
+```
