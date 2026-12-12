@@ -7,13 +7,17 @@ import pyarrow.parquet as pq
 from satpass_gen.build_rows import COLUMN_NAMES
 
 
+def _col(table, name: str) -> np.ndarray:
+    return table.column(name).to_numpy(zero_copy_only=False)
+
+
 def test_column_count_and_names(run_generator, sample_tle, default_config, tmp_output):
     """Генерируем на малом образце и проверяем схему первого parquet."""
     result = run_generator(
         tle=sample_tle,
         config=default_config,
         output_dir=tmp_output,
-        max_satellites=50,
+        max_satellites=20,
         workers=2,
     )
     assert result.returncode == 0, f"Генератор упал:\n{result.stderr}"
@@ -28,22 +32,24 @@ def test_column_count_and_names(run_generator, sample_tle, default_config, tmp_o
     )
     assert len(COLUMN_NAMES) == 91, f"Ожидалось 91 колонка, получено {len(COLUMN_NAMES)}"
 
-    df = t.to_pandas()
     for c in ("tle_index", "pass_index"):
-        assert str(df[c].dtype) == "int64", f"{c} dtype={df[c].dtype}"
+        assert str(t.schema.field(c).type) == "int64", f"{c} type={t.schema.field(c).type}"
 
-    fcols = [c for c in df.columns if c not in ("tle_index", "pass_index")]
-    # fit_* колонки могут быть NaN при выключенной track_compression — это нормально.
-    # Проверяем isfinite только для не-fit колонок.
-    non_fit = [c for c in fcols if not c.startswith("fit_")]
-    assert np.isfinite(df[non_fit].values).all(), "Не все non-fit float конечны"
+    # fit_* колонки могут быть целиком NaN при выключенной track_compression.
+    for name in t.column_names:
+        if name in ("tle_index", "pass_index") or name.startswith("fit_"):
+            continue
+        arr = np.asarray(_col(t, name), dtype=np.float64)
+        assert np.isfinite(arr).all(), f"Колонка {name} содержит неконечные значения"
 
     # sin^2 + cos^2 ≈ 1 для углов
-    sa2ca2 = df["sin_Az"] ** 2 + df["cos_Az"] ** 2
-    assert sa2ca2.max() < 1 + 1e-10 and sa2ca2.min() > 1 - 1e-10
-    se2ce2 = df["sin_El"] ** 2 + df["cos_El"] ** 2
-    assert se2ce2.max() < 1 + 1e-10 and se2ce2.min() > 1 - 1e-10
+    for sin_name, cos_name in (("sin_Az", "cos_Az"), ("sin_El", "cos_El")):
+        v = _col(t, sin_name) ** 2 + _col(t, cos_name) ** 2
+        assert v.max() < 1 + 1e-10 and v.min() > 1 - 1e-10
 
     # 60 строк на проход
-    grp = df.groupby(["tle_index", "pass_index"]).size()
-    assert grp.min() == 60 and grp.max() == 60, f"Rows per pass: {grp.min()}-{grp.max()}"
+    keys = _col(t, "tle_index").astype(np.int64) * 1000003 + _col(t, "pass_index")
+    _, counts = np.unique(keys, return_counts=True)
+    assert counts.min() == 60 and counts.max() == 60, (
+        f"Rows per pass: {counts.min()}-{counts.max()}"
+    )

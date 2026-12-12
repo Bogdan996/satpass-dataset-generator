@@ -1,52 +1,49 @@
-"""Resume: прерывание и возобновление не дублируют чанки."""
+"""Resume: повторный запуск в ту же директорию не дублирует и не меняет вывод."""
 from __future__ import annotations
+
+import hashlib
+from pathlib import Path
+
+
+def _hash_files(directory: Path) -> dict[str, str]:
+    return {
+        f.name: hashlib.sha256(f.read_bytes()).hexdigest()
+        for f in sorted(directory.glob("sat_passes_chunk_*.parquet"))
+    }
 
 
 def test_resume_no_duplicate_chunks(run_generator, sample_tle, default_config, tmp_path):
-    """Два прогона (полный и с прерыванием) дают одинаковое количество чанков."""
-    out_full = tmp_path / "full"
-    out_full.mkdir()
+    """Полный прогон + повторный запуск (resume завершённой генерации) идемпотентны.
 
-    # Полный прогон
+    Первый запуск доводит генерацию до конца (done=True в чекпоинтах).
+    Второй запуск с теми же параметрами в ту же директорию обязан пропустить
+    все спутники по чекпоинтам: набор файлов и их содержимое не меняются.
+    """
+    out = tmp_path / "outputs"
+    out.mkdir()
+
     r1 = run_generator(
         tle=sample_tle,
         config=default_config,
-        output_dir=out_full,
-        max_satellites=50,
+        output_dir=out,
+        max_satellites=20,
         workers=2,
     )
-    assert r1.returncode == 0, f"Полный прогон упал:\n{r1.stderr}"
-
-    files_full = sorted(out_full.glob("sat_passes_chunk_*.parquet"))
-    n_full = len(files_full)
-
-    # Прогон с прерыванием (меньше спутников) + возобновление
-    out_partial = tmp_path / "partial"
-    out_partial.mkdir()
+    assert r1.returncode == 0, f"Первый прогон упал:\n{r1.stderr}"
+    before = _hash_files(out)
+    assert before, "Первый прогон не создал parquet-файлов"
 
     r2 = run_generator(
         tle=sample_tle,
         config=default_config,
-        output_dir=out_partial,
+        output_dir=out,
         max_satellites=20,
         workers=2,
     )
-    assert r2.returncode == 0, f"Первый этап прерванного прогона упал:\n{r2.stderr}"
+    assert r2.returncode == 0, f"Повторный запуск (resume) упал:\n{r2.stderr}"
+    after = _hash_files(out)
 
-    # Возобновление до тех же 50 спутников
-    r3 = run_generator(
-        tle=sample_tle,
-        config=default_config,
-        output_dir=out_partial,
-        max_satellites=50,
-        workers=2,
-    )
-    assert r3.returncode == 0, f"Второй этап (resume) упал:\n{r3.stderr}"
-
-    files_partial = sorted(out_partial.glob("sat_passes_chunk_*.parquet"))
-    n_partial = len(files_partial)
-
-    # Количество чанков должно совпадать (не дублируются)
-    assert n_partial == n_full, (
-        f"Resume дублировал чанки: полный={n_full}, после resume={n_partial}"
+    assert after == before, (
+        "Resume изменил вывод завершённой генерации: "
+        f"было {sorted(before)}, стало {sorted(after)}"
     )

@@ -1,8 +1,6 @@
 """Общие фикстуры для тестов satpass-gen."""
 from __future__ import annotations
 
-import os
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -61,7 +59,7 @@ def tmp_output(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def sample_tle() -> Path:
-    """Путь к тестовому TLE-файлу (300 пар)."""
+    """Путь к тестовому TLE-файлу (20 пар)."""
     return _REPO_ROOT / "data" / "sample_tle.txt"
 
 

@@ -1,18 +1,13 @@
 """Устойчивость к битым TLE: генерация не падает, битые строки пропускаются."""
 from __future__ import annotations
 
-from pathlib import Path
 
-
-def test_bad_tle_skipped(run_generator, default_config, tmp_path):
+def test_bad_tle_skipped(run_generator, sample_tle, default_config, tmp_path):
     """TLE-файл с битыми строками не ломает генерацию, валидные строки обрабатываются."""
-    # Берём валидные TLE из оригинального файла (известно, что дают проходы)
-    valid_tle_path = Path(
-        r"C:\Users\Bog_Don\Documents\learning\generator\tle2004_5of8.txt"
-    )
-    valid_lines = valid_tle_path.read_text(encoding="utf-8", errors="replace").splitlines(
+    # Валидные TLE берём из тестового образца репозитория (никаких внешних путей).
+    valid_lines = sample_tle.read_text(encoding="utf-8", errors="replace").splitlines(
         keepends=True
-    )[:40]  # первые 20 пар
+    )
 
     bad_tle = tmp_path / "bad_tle.txt"
     bad_tle.write_text(

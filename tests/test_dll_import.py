@@ -1,4 +1,4 @@
-"""Проверка что ckernels_loader загружает DLL и exposing правильные версии."""
+"""Проверка что ckernels_loader загружает DLL и возвращает правильные версии."""
 from __future__ import annotations
 
 import os
