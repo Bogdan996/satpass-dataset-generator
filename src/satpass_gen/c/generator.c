@@ -29,7 +29,7 @@ void generator_default_config(GeneratorCfg *cfg)
 {
     memset(cfg,0,sizeof(*cfg));
     cfg->master_seed=42;
-    cfg->station_lat_deg=43.741125;cfg->station_lon_deg=42.653815;cfg->station_alt_km=2.080;
+    cfg->station_lat_deg=55.7558;cfg->station_lon_deg=37.6173;cfg->station_alt_km=0.156;
     cfg->el_min_deg=5.0;cfg->max_scan_s=86400.0;cfg->scan_step_s=60.0;cfg->max_arc_s=3600.0;
     cfg->raw_cadence_s=0.1;cfg->fit_window_s=5.0;
     cfg->bias_sigma_deg=0.35;cfg->ou_sigma_deg=0.25;cfg->ou_tau_s=2.0;cfg->white_sigma_deg=0.25;
