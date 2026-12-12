@@ -4,6 +4,7 @@ venv/
 __pycache__/
 *.pyc
 *.pyo
+.env
 .pytest_cache/
 .tox/
 .coverage
