@@ -800,6 +800,8 @@ def build_all_pass_rows(sat, tle_index, found_passes, n_obs,
                         sta_ecef, lat_deg, lon_deg,
                         observation_noise=None, track_compression=None):
     """Построить строки для всех проходов спутника за раз."""
+    if n_obs < 3:
+        raise ValueError(f"n_obs must be >= 3, got {n_obs}")
     valid = [(r, s) for r, _, s, _ in found_passes
              if r is not None and s is not None and s > r]
     if not valid:
@@ -950,6 +952,8 @@ def build_pass_rows(sat, tle_index, pass_index, t_rise, t_set, n_obs,
     """Собрать n_obs строк одного прохода (fallback / одиночный вызов)."""
     if t_rise is None or t_set is None or t_set <= t_rise:
         return None
+    if n_obs < 3:
+        raise ValueError(f"n_obs must be >= 3, got {n_obs}")
 
     noise_cfg = _normalize_noise_config(observation_noise)
     comp_cfg = _normalize_compression_config(track_compression)

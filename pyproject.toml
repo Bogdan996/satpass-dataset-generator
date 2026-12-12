@@ -53,3 +53,12 @@ satpass_gen = ["c/*.c", "c/*.h", "*.dll"]
 
 [tool.setuptools]
 include-package-data = true
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+# F: pyflakes (unused imports/names), E9: syntax/runtime errors.
+# Full style migration is intentionally out of scope for the extracted codebase.
+select = ["F", "E9"]

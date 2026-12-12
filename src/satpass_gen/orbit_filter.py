@@ -17,6 +17,9 @@ def orbit_geometry(sat):
     ecc = float(sat.ecco)
     # большая полуось: n = sqrt(mu/a^3) -> a = (mu/n^2)^(1/3), n в рад/с
     n_rad_s = n_rad_min / 60.0
+    if not np.isfinite(n_rad_s) or n_rad_s <= 0:
+        nan = float("nan")
+        return revday, ecc, nan, nan, nan
     a = (MU / (n_rad_s ** 2)) ** (1.0 / 3.0)
     perigee = a * (1 - ecc) - RE
     apogee = a * (1 + ecc) - RE

@@ -86,6 +86,10 @@ Each parquet file contains 91 columns:
 Each worker writes an atomic checkpoint `_state_{worker_id}.json` into the output directory.
 On re-run, already processed satellites are skipped and new chunks are not duplicated.
 To start from scratch, delete the `outputs/` directory.
+Resume assumes the same sharding (`--workers` / `runtime.workers` and
+`--max-satellites` / `runtime.max_satellites`): changing them between runs can
+reprocess some satellites (identical chunks are overwritten) and may overwrite
+`*_windows_*.npz` files, whose sequence counter is not checkpointed.
 
 ## Troubleshooting
 

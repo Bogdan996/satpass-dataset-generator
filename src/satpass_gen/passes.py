@@ -255,6 +255,11 @@ def find_observation_arcs(sat, jd0, jd1, threshold_deg, altitude_fn,
     mode = str(cfg.get("mode", "rise_set")).lower()
     if mode in ("rise_set", "events", "pass"):
         return find_events(sat, jd0, jd1, threshold_deg, altitude_fn, max_passes=max_passes)
+    if mode not in ("auto", "continuous"):
+        raise ValueError(
+            f"unknown observation_arc.mode={mode!r}; "
+            "expected 'rise_set', 'auto', or 'continuous'"
+        )
 
     max_arc = float(cfg.get("max_arc_duration_seconds", 0.0) or 0.0)
     min_arc = float(cfg.get("min_arc_duration_seconds", 0.0) or 0.0)

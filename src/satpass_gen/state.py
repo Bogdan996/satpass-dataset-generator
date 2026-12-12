@@ -21,8 +21,14 @@ def path_for(output_dir: str, worker_id: int) -> str:
 def load(output_dir: str, worker_id: int) -> dict:
     p = path_for(output_dir, worker_id)
     if os.path.exists(p):
-        with open(p, "r") as f:
-            return json.load(f)
+        try:
+            with open(p, "r") as f:
+                return json.load(f)
+        except (OSError, json.JSONDecodeError) as exc:
+            raise RuntimeError(
+                f"corrupt worker state file {p}: {exc}. "
+                "Delete the output directory to restart generation from scratch."
+            ) from exc
     return {}
 
 
