@@ -3,7 +3,7 @@
 Превращает TLE-файл в parquet-чанки с 91 колонкой на проход:
 Az/El, производные, forward-таргеты, опциональная трек-компрессия и шум.
 
-Основной входнойポイント: :func:`generate_dataset.main`.
+Основной входной модуль: :mod:`satpass_gen.generate_dataset` (:func:`main`).
 """
 from __future__ import annotations
 

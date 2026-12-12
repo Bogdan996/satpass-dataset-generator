@@ -32,7 +32,7 @@ python -m satpass_gen.validate_output outputs
 
 ## Релизы
 
-При создании тега `vX.Y.Z` срабатывает workflow releasing:
+При создании тега `vX.Y.Z` срабатывает релизный workflow:
 
 1. Сборка `ckernels.dll`.
 2. Создание GitHub Release с артефактами:

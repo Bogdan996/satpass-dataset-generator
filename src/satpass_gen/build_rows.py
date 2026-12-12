@@ -33,7 +33,7 @@ OBSERVED_ARC_AUX_COLUMNS = [
     "obs_los_x", "obs_los_y", "obs_los_z",
     "obs_sta_x_km", "obs_sta_y_km", "obs_sta_z_km",
 ]
-# Компрессия трека (направление A): оконный робастный фит сырого 10 Гц стрика.
+# Компрессия трека (направление A): оконный робастный фит сырого 10 Гц стрима.
 # fit_los_* — сглаженный ECI LOS (безразмерный, ~единичный), fit_dlos_* — его
 # производная (рад/с эквивалент), fit_rms_rad / fit_*_sigma_* — качество фита.
 FITTED_TRACK_COLUMNS = [
@@ -437,7 +437,7 @@ def _fit_single_window(t_stream, los, jd_obs, t0_stream_sec, half_sec,
 def _fitted_track_features(sat, jd_obs, t_rise, t_set,
                            sta, lat, lon,
                            noise_cfg, comp_cfg, tle_index, pass_index):
-    """Компрессия сырого 10 Гц стрика в фит-признаки на якорных эпохах.
+    """Компрессия сырого 10 Гц стрима в фит-признаки на якорных эпохах.
 
     Полный стрим строится ТОЛЬКО внутри видимой дуги [t_rise, t_set] (никаких
     наблюдений за горизонтом), шум — независимый tagged-RNG стрим, поэтому

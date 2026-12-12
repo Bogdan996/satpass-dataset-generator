@@ -48,7 +48,7 @@ TLE pair
 | `ckernels_loader.py` | ctypes wrapper over `ckernels.dll` |
 | `c/*.c` | C cores: GMST, Az/El, search, fit, RNG, sampler, J2 propagator |
 
-## C Cores (via ctypes)
+## Native (C) Kernels (via ctypes)
 
 | Function | Description |
 |----------|-------------|

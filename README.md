@@ -107,5 +107,5 @@ If you use this generator in your research, please cite:
 
 ```
 Bog_Don. satpass-gen: TLE to parquet dataset generator for satellite observation arcs.
-https://github.com/Bog_Don/satpass-dataset-generator
+https://github.com/Bogdan996/satpass-dataset-generator
 ```

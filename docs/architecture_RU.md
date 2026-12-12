@@ -26,7 +26,7 @@ TLE-пара
       d) sgp4_array — forward-таргеты (+1h…+10min)
       e) observed-arc геометрия (ECEF→ECI LOS)
       f) опционально: observation_noise (шум на якорях)
-      g) опционально: track_compression (Huber-фит 10 Гц стрика)
+      g) опционально: track_compression (Huber-фит 10 Гц стрима)
     │
     ▼
 5. Запись строк в parquet-чанк (max_chunk_rows строк на файл)
@@ -35,7 +35,7 @@ TLE-пара
 6. Чекпоинт состояния воркера (resume поддержка)
 ```
 
-## Модули и их rôle
+## Модули и их роли
 
 | Модуль | Ответственность |
 |--------|-----------------|
@@ -46,7 +46,7 @@ TLE-пара
 | `orbit_filter.py` | LEO-фильтр по a/e/perigee/apogee из TLE |
 | `state.py` | Атомарные JSON-чекпоинты воркеров (temp + os.replace) |
 | `ckernels_loader.py` | ctypes-обёртка над `ckernels.dll` |
-| `c/*.c` | C-ядра: GMST, Az/El, search, fit, RNG, sampler, J2 провагатор |
+| `c/*.c` | C-ядра: GMST, Az/El, search, fit, RNG, sampler, J2 пропагатор |
 
 ## C-ядра (через ctypes)
 
@@ -58,7 +58,7 @@ TLE-пара
 | `alt_only` | Только угол места (для поиска проходов) |
 | `find_brackets` / `find_threshold_crossings` / `identify_maxima` | Поиск скобок и экстремумов (порт skyfield searchlib) |
 | `generate_batch_v2` | Пакетная генерация проходов (C генератор) |
-| `propagate_j2` | J2 провагатор (RK4) |
+| `propagate_j2` | J2 пропагатор (RK4) |
 
 ## Производительность
 
