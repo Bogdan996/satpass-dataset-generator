@@ -49,7 +49,7 @@ def test_determinism_with_noise(run_generator, sample_tle, default_config, tmp_p
     """Детерминизм на конфиге со включёнными шумом и трек-компрессией (RNG-пути)."""
     import yaml
 
-    with open(default_config) as f:
+    with open(default_config, encoding="utf-8") as f:
         config = yaml.safe_load(f)
     config["observation_noise"]["enabled"] = True
     config["observation_noise"]["az_sigma_deg"] = 0.5
@@ -57,7 +57,7 @@ def test_determinism_with_noise(run_generator, sample_tle, default_config, tmp_p
     config["track_compression"]["enabled"] = True
 
     noisy_config = tmp_path / "noisy_config.yaml"
-    with open(noisy_config, "w") as f:
+    with open(noisy_config, "w", encoding="utf-8") as f:
         yaml.dump(config, f)
 
     out1 = tmp_path / "noisy1"

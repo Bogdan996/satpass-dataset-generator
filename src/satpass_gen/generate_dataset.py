@@ -341,7 +341,7 @@ def main():
     ap.add_argument("--max-satellites", type=int, default=None)
     args = ap.parse_args()
 
-    with open(args.config) as fh:
+    with open(args.config, encoding="utf-8") as fh:
         config = yaml.safe_load(fh)
 
     if not isinstance(config, dict):
