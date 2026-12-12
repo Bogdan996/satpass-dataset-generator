@@ -1,5 +1,9 @@
 # Генератор датасета проходов спутников (satpass-gen)
 
+[![CI](https://github.com/Bogdan996/satpass-dataset-generator/actions/workflows/ci.yml/badge.svg)](https://github.com/Bogdan996/satpass-dataset-generator/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](pyproject.toml)
+
 **satpass-gen** генерирует обучающие датасеты из TLE-файлов: превращает список
 двухлинейных элементов (TLE) спутников в parquet-чанки с измерениями азимута/угла места (Az/El),
 производными, forward-таргетами и опциональной трек-компрессией. Предназначен для обучения
@@ -74,6 +78,20 @@ python -m satpass_gen.validate_output outputs
 Каждый воркер пишет атомарный чекпоинт `_state_{worker_id}.json` в директорию вывода.
 При повторном запуске уже обработанные спутники пропускаются, новые чанки не дублируются.
 Для старта с нуля удалите директорию `outputs/`.
+
+## Устранение неполадок
+
+* **`ckernels.dll not found`** — соберите DLL: `powershell -ExecutionPolicy Bypass -File build_dll.ps1`
+  (требуется MSYS2 ucrt64 gcc, см. https://www.msys2.org). Либо укажите существующую DLL
+  переменной окружения `CKERNELS_DLL_PATH`. Загрузчик сначала ищет DLL в каталоге пакета,
+  затем в корне репозитория.
+* **`gcc not found`** — установите MSYS2 (`pacman -S mingw-w64-ucrt-x86_64-gcc`) и убедитесь,
+  что `C:\tools\msys64\ucrt64\bin` в `PATH`, либо поправьте путь в `build_dll.ps1`.
+* **`ModuleNotFoundError: satpass_gen`** — установите пакет: `pip install -e .`
+* **Валидатор пишет "NO OUTPUT FILES"** — укажите каталог вывода:
+  `python -m satpass_gen.validate_output outputs`
+* **Генерация даёт 0 проходов** — проверьте координаты станции, `threshold_deg` и LEO-фильтр
+  в конфиге; эпохи в образцовом TLE — 2004 год.
 
 ## Документация
 

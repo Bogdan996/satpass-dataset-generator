@@ -104,6 +104,24 @@
 | `mode` | str | "passive" | `passive` \| `white` \| `clean` |
 | `passes_per_file` | int | 200 | Окон в одном .npz файле |
 
+## `observation_arc` — выбор наблюдательных дуг (опционально)
+
+Управляет тем, как видимые проходы превращаются в наблюдательные дуги. Отсутствие
+блока эквивалентно `mode: rise_set`.
+
+| Ключ | Тип | По умолчанию | Описание |
+|------|-----|--------------|----------|
+| `mode` | str | "rise_set" | `rise_set` (обычные проходы) \| `auto` (проходы, иначе непрерывная видимость) \| `continuous` |
+| `max_arc_duration_seconds` | float | 0 (без ограничения) | Потолок длинных интервалов видимости, разрезаемых на дуги |
+| `min_arc_duration_seconds` | float | 0 | Отбрасывать дуги короче этого значения |
+| `arcs_per_long_visibility` | int | 1 | Дуг из одного длинного интервала видимости |
+| `scan_step_seconds` | float | 300 | Шаг грубого сканирования непрерывной видимости |
+| `continuous_visibility_enabled` | bool | true | Разрешить fallback `auto` на непрерывную видимость (объекты типа GEO) |
+
+Переопределения из CLI: `--output-dir` заменяет `output.dir`, `--workers` заменяет
+`runtime.workers` (0 = число ядер CPU), `--max-satellites` заменяет
+`runtime.max_satellites`. См. `python -m satpass_gen.generate_dataset --help`.
+
 ## `output` — выходные чанки
 
 | Ключ | Тип | По умолчанию | Описание |

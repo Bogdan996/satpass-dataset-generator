@@ -104,6 +104,24 @@ For training denoising filter network.
 | `mode` | str | "passive" | `passive` \| `white` \| `clean` |
 | `passes_per_file` | int | 200 | Windows per .npz file |
 
+## `observation_arc` — observation arc selection (optional)
+
+Controls how visible passes are turned into observation arcs. Omitting the block
+is equivalent to `mode: rise_set`.
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| `mode` | str | "rise_set" | `rise_set` (normal passes) \| `auto` (passes, else continuous visibility) \| `continuous` |
+| `max_arc_duration_seconds` | float | 0 (no cap) | Cap for long visibility intervals, split into arcs |
+| `min_arc_duration_seconds` | float | 0 | Drop arcs shorter than this |
+| `arcs_per_long_visibility` | int | 1 | Arcs sampled from one long visibility interval |
+| `scan_step_seconds` | float | 300 | Coarse scan step for continuous visibility |
+| `continuous_visibility_enabled` | bool | true | Allow `auto` fallback to continuous visibility (GEO-like objects) |
+
+CLI overrides: `--output-dir` replaces `output.dir`, `--workers` replaces
+`runtime.workers` (0 = CPU count), `--max-satellites` replaces
+`runtime.max_satellites`. See `python -m satpass_gen.generate_dataset --help`.
+
 ## `output` — output chunks
 
 | Key | Type | Default | Description |

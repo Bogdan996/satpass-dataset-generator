@@ -15,8 +15,8 @@ TLE pair
 2. orbit_filter.is_leo(sat)   — LEO filter (optional, based on Kepler elements)
     │
     ▼
-3. passes.find_events(...)    — search for rise/culminate/set within ±window_days
-                                (port of skyfield, C-accelerated brackets/extrema)
+3. passes.find_observation_arcs(...) — search for rise/culminate/set within ±window_days
+                                (rise_set by default; port of skyfield, C-accelerated brackets/extrema)
     │
     ▼
 4. build_rows.build_all_pass_rows(...) — assemble n_obs points per pass:
@@ -84,3 +84,17 @@ File `_state_{worker_id}.json`:
 All random quantities (noise, track-fit) are deterministic via `SeedSequence`
 derived from `(seed, tle_index, pass_index)`. With identical inputs and seed,
 the output is bit-for-bit identical.
+
+## Units — Read Before Consuming the Dataset
+
+Derivative units depend on the mode, and the schema mixes them:
+
+* **Clean mode** (`observation_noise.enabled: false`): derivatives are computed on
+  the anchor grid in **deg/min** (and deg/min² for second derivatives).
+* **Noisy mode** (`observation_noise.enabled: true`): derivatives come from local
+  finite differences on the raw stream in **deg/s** (and deg/s²).
+
+Consumers must normalize per dataset (the training pipeline this generator was
+extracted from does min-max scaling) and must not mix clean and noisy chunks
+without converting units. The `sin_*`/`cos_*` encodings of rates are legacy
+feature encodings, not physical angles.

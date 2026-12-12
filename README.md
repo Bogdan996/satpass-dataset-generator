@@ -1,5 +1,9 @@
 # satpass-gen
 
+[![CI](https://github.com/Bogdan996/satpass-dataset-generator/actions/workflows/ci.yml/badge.svg)](https://github.com/Bogdan996/satpass-dataset-generator/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](pyproject.toml)
+
 **satpass-gen** generates training datasets from TLE (Two-Line Element) files:
 it turns a list of satellite orbital elements into parquet chunks with azimuth/elevation (Az/El)
 measurements, derivatives, forward targets, and optional track compression.
@@ -78,6 +82,19 @@ Each parquet file contains 91 columns:
 Each worker writes an atomic checkpoint `_state_{worker_id}.json` into the output directory.
 On re-run, already processed satellites are skipped and new chunks are not duplicated.
 To start from scratch, delete the `outputs/` directory.
+
+## Troubleshooting
+
+* **`ckernels.dll not found`** — build it: `powershell -ExecutionPolicy Bypass -File build_dll.ps1`
+  (requires MSYS2 ucrt64 gcc; see https://www.msys2.org). Or point `CKERNELS_DLL_PATH`
+  at an existing DLL. The loader searches the package directory first, then the repository root.
+* **`gcc not found`** — install MSYS2 (`pacman -S mingw-w64-ucrt-x86_64-gcc`) and make sure
+  `C:\tools\msys64\ucrt64\bin` is on `PATH` or adjust the path in `build_dll.ps1`.
+* **`ModuleNotFoundError: satpass_gen`** — install the package: `pip install -e .`
+* **Validator says "NO OUTPUT FILES"** — pass the output directory:
+  `python -m satpass_gen.validate_output outputs`
+* **Generation produces 0 passes** — check the station coordinates, `threshold_deg`,
+  and the LEO filter in your config; the sample TLE epochs are from 2004.
 
 ## Documentation
 

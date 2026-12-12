@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+title: "satpass-gen: TLE to parquet dataset generator for satellite observation arcs"
+message: "Please cite this software as:"
+authors:
+  - family-names: "Bog_Don"
+version: 0.1.0
+date-released: 2026-12-12
+url: "https://github.com/Bogdan996/satpass-dataset-generator"
+repository-code: "https://github.com/Bogdan996/satpass-dataset-generator"
+license: MIT
+keywords:
+  - satellite
+  - tle
+  - sgp4
+  - orbit-determination
+  - dataset-generator
+  - parquet
