@@ -190,13 +190,15 @@ def _worker_run(worker_id: int, shard: list[tuple[int, int]]) -> dict:
 
             try:
                 l1, l2 = read_pair(f, off)
-            except (UnicodeDecodeError, OSError):
+            except (UnicodeDecodeError, OSError) as exc:
                 n_err_skip += 1
+                stats["last_error"] = f"read_pair: {exc}"[:200]
                 continue
             try:
                 sat = Satrec.twoline2rv(l1, l2)
-            except Exception:
+            except Exception as exc:
                 n_err_skip += 1
+                stats["last_error"] = f"tle_parse: {exc}"[:200]
                 continue
 
             # LEO-фильтр
@@ -219,8 +221,9 @@ def _worker_run(worker_id: int, shard: list[tuple[int, int]]) -> dict:
                     sat, jd0, jd1, cfg["threshold"], alt_fn,
                     arc_config=cfg["observation_arc"],
                 )
-            except Exception:
+            except Exception as exc:
                 n_err_skip += 1
+                stats["last_error"] = f"pass_search: {exc}"[:200]
                 continue
 
             try:
@@ -230,10 +233,11 @@ def _worker_run(worker_id: int, shard: list[tuple[int, int]]) -> dict:
                     observation_noise=cfg["observation_noise"],
                     track_compression=cfg["track_compression"],
                 )
-            except Exception:
+            except Exception as exc:
                 # Одна битая дуга (вырожденный фит, неподдержанная опция шума и т.п.)
                 # не должна ронять весь воркер.
                 n_err_skip += 1
+                stats["last_error"] = f"build_rows: {exc}"[:200]
                 continue
             for rows in pass_rows_list:
                 nr = len(rows["tle_index"])

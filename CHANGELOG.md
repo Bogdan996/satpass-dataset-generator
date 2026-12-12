@@ -20,6 +20,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - C kernels: `asin` arguments clamped to [-1, 1]; robust-fit index array moved
   from stack to heap; misleading-indentation warning eliminated
   (`-Wall -Wextra` clean build).
+- Worker resilience: a single bad TLE line, singular fit, or bad arc is now
+  counted as `err_skip` (with the last error recorded in the checkpoint stats)
+  instead of crashing the whole worker.
+- Explicit guards: unknown `observation_arc.mode`, corrupt state files,
+  zero mean motion, and `n_obs < 3` produce clear errors instead of silent
+  fallbacks or crashes. Scalar JD/angle inputs are accepted by the loader
+  and the altitude function.
 - Documentation typos in EN/RU texts, wrong citation URL, and stale references
   to files not present in this repository.
 
@@ -30,6 +37,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI matrix for Python 3.10/3.11/3.12; `satpass-gen` console-script entry point.
 - `CONTRIBUTING.md`, `SECURITY.md`, issue/PR templates, dependabot config.
 - Determinism test variant with noise + track compression enabled.
+- Ruff lint job in CI (pyflakes + syntax errors); CLI guard tests
+  (`workers=0`, `max-satellites=0`, empty validation directory); unit tests
+  for the config/state/passes guards. README Python API example.
 
 ### Changed
 
