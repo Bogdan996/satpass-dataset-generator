@@ -3,6 +3,7 @@
 [![CI](https://github.com/Bogdan996/satpass-dataset-generator/actions/workflows/ci.yml/badge.svg)](https://github.com/Bogdan996/satpass-dataset-generator/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](pyproject.toml)
+[![Release](https://img.shields.io/github/v/release/Bogdan996/satpass-dataset-generator)](https://github.com/Bogdan996/satpass-dataset-generator/releases)
 
 **satpass-gen** генерирует обучающие датасеты из TLE-файлов: превращает список
 двухлинейных элементов (TLE) спутников в parquet-чанки с измерениями азимута/угла места (Az/El),
@@ -59,6 +60,17 @@ python -m satpass_gen.generate_dataset `
 
 ```powershell
 python -m satpass_gen.validate_output outputs
+```
+
+## Python API
+
+```python
+from satpass_gen.generate_dataset import scan_tle_offsets
+from satpass_gen.validate_output import main as validate_main
+
+offsets = scan_tle_offsets("data/sample_tle.txt", limit=100)  # байтовые смещения TLE-пар
+print(len(offsets))
+validate_main(["outputs"])  # 0 при успешной проверке
 ```
 
 ## Структура вывода

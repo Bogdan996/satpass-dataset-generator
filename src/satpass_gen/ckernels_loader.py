@@ -282,8 +282,8 @@ def _lib():
 
 
 def _as_cdouble(arr) -> np.ndarray:
-    a = np.ascontiguousarray(arr, dtype=np.float64)
-    return a
+    # atleast_1d: скалярный JD/угол тоже становится валидным входом длины 1.
+    return np.atleast_1d(np.ascontiguousarray(arr, dtype=np.float64))
 
 
 # ========== Old functions (compatibility) ==========

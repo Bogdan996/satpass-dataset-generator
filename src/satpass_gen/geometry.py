@@ -35,12 +35,14 @@ def make_altitude_fn(sat, sta_ecef, lat_deg, lon_deg):
     sta = np.ascontiguousarray(sta_ecef, dtype=np.float64)
 
     def altitude_fn(jd):
-        jd = np.ascontiguousarray(jd, dtype=np.float64)
-        fr = np.zeros_like(jd)
-        e, r, v = sat.sgp4_array(jd, fr)
-        el = K.alt_only(r, sta, jd, lat, lon)
+        # Принимаем и скаляр, и массив; форма результата повторяет форму входа.
+        jd_in = np.asarray(jd, dtype=np.float64)
+        jd_arr = np.atleast_1d(np.ascontiguousarray(jd_in, dtype=np.float64))
+        fr = np.zeros_like(jd_arr)
+        e, r, v = sat.sgp4_array(jd_arr, fr)
+        el = K.alt_only(r, sta, jd_arr, lat, lon)
         el = el.copy()
         el[e != 0] = -1.0e9
-        return el
+        return el.reshape(jd_in.shape) if jd_in.ndim == 0 else el
 
     return altitude_fn

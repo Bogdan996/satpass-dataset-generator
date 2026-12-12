@@ -3,6 +3,7 @@
 [![CI](https://github.com/Bogdan996/satpass-dataset-generator/actions/workflows/ci.yml/badge.svg)](https://github.com/Bogdan996/satpass-dataset-generator/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](pyproject.toml)
+[![Release](https://img.shields.io/github/v/release/Bogdan996/satpass-dataset-generator)](https://github.com/Bogdan996/satpass-dataset-generator/releases)
 
 **satpass-gen** generates training datasets from TLE (Two-Line Element) files:
 it turns a list of satellite orbital elements into parquet chunks with azimuth/elevation (Az/El)
@@ -63,6 +64,17 @@ When `window_pilot.enabled` is set, denoiser windows are written alongside as
 
 ```powershell
 python -m satpass_gen.validate_output outputs
+```
+
+## Python API
+
+```python
+from satpass_gen.generate_dataset import scan_tle_offsets
+from satpass_gen.validate_output import main as validate_main
+
+offsets = scan_tle_offsets("data/sample_tle.txt", limit=100)  # byte offsets of TLE pairs
+print(len(offsets))
+validate_main(["outputs"])  # returns 0 on success
 ```
 
 ## Output Structure

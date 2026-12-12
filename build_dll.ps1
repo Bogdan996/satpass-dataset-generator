@@ -7,7 +7,10 @@ $ErrorActionPreference = "Stop"
 
 $here = Split-Path -Parent $MyInvocation.MyCommand.Definition
 $gcc  = "C:\tools\msys64\ucrt64\bin\gcc.exe"
-if (-not (Test-Path $gcc)) { $gcc = (Get-Command gcc.exe -ErrorAction SilentlyContinue).Source }
+if (-not (Test-Path $gcc)) {
+    $gccCmd = Get-Command gcc.exe -ErrorAction SilentlyContinue
+    $gcc = if ($gccCmd) { $gccCmd.Source } else { $null }
+}
 if (-not $gcc) { throw "gcc not found. Install MSYS2 ucrt64 and add gcc to PATH." }
 
 $cDir = Join-Path $here "src\satpass_gen\c"

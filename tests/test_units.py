@@ -33,3 +33,26 @@ def test_n_obs_below_three_rejected():
         build_all_pass_rows(None, 0, [], 2, None, 0.0, 0.0)
     with pytest.raises(ValueError, match="n_obs must be >= 3"):
         build_pass_rows(None, 0, 0, 1.0, 1.1, 2, None, 0.0, 0.0)
+
+
+def test_scalar_inputs_accepted_by_loader_and_geometry():
+    import numpy as np
+
+    from satpass_gen import ckernels_loader as K
+    from satpass_gen.geometry import make_altitude_fn, station_ecef
+
+    # Скалярная JD для GMST оборачивается в массив длины 1.
+    assert K.gmst(2460000.5).shape == (1,)
+
+    class FakeSat:
+        def sgp4_array(self, jd, fr):
+            n = len(jd)
+            return (
+                np.zeros(n, dtype=np.int32),
+                np.tile(np.array([7000.0, 0.0, 0.0]), (n, 1)),
+                np.zeros((n, 3)),
+            )
+
+    fn = make_altitude_fn(FakeSat(), station_ecef(55.7558, 37.6173, 0.156), 55.7558, 37.6173)
+    assert fn(2460000.5).shape == ()
+    assert fn(np.array([2460000.5, 2460000.6])).shape == (2,)
