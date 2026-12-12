@@ -56,7 +56,8 @@ static void _process_one(const Sample6D *s,const StationCfg *station,
     double r[3]={rs[0],rs[1],rs[2]},v[3]={vs[0],vs[1],vs[2]},prev=0.0;
     for(int i=0;i<GEN_N_OBS;i++){
         obs_t[i]=duration*(double)i/(GEN_N_OBS-1);double dt=obs_t[i]-prev;
-        if(fabs(dt)>1e-12)propagate_j2(r,v,dt,r,v);prev=obs_t[i];
+        if(fabs(dt)>1e-12)propagate_j2(r,v,dt,r,v);
+        prev=obs_t[i];
         if(!_finite_state(r,v)){pr->status=GEN_STATUS_NUMERIC_FAILURE;return;}
         obs_r[i][0]=r[0];obs_r[i][1]=r[1];obs_r[i][2]=r[2];
     }

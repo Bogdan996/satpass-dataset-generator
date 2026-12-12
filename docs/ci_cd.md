@@ -23,8 +23,8 @@ python -m satpass_gen.validate_output outputs
 
 File `.github/workflows/ci.yml` runs on every push and PR:
 
-1. Install Python 3.11 on Windows.
-2. Install MSYS2 ucrt64 gcc.
+1. Install Python (3.10/3.11/3.12 matrix) on Windows.
+2. Locate MSYS2 ucrt64 gcc (preinstalled on GitHub Windows runners; `build_dll.ps1` finds it).
 3. Build `ckernels.dll` via `build_dll.ps1`.
 4. Install Python dependencies.
 5. Run `pytest`.
@@ -35,7 +35,7 @@ File `.github/workflows/ci.yml` runs on every push and PR:
 When creating tag `vX.Y.Z`, the release workflow triggers:
 
 1. Build `ckernels.dll`.
-2. Create GitHub Release with artefacts:
+2. Create GitHub Release with artifacts:
    - `ckernels.dll` (prebuilt DLL for Windows).
    - Source code (zip/tar.gz).
 3. Update version in `pyproject.toml` before tagging.

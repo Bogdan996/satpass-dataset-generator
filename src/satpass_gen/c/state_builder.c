@@ -1,8 +1,7 @@
 /*
  * state_builder.c — Построение ECI-состояния из топоцентрических параметров.
  *
- * Прямой порт state_builder.py::build_state_from_topocentric().
- * Из 6D координат (Az, El, rho, rho_dot, omega, psi) строит (r0, v0) в ECI.
+ * Строит (r0, v0) в ECI из 6D координат (Az, El, rho, rho_dot, omega, psi).
  */
 #include "generator.h"
 

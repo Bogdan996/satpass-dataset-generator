@@ -5,7 +5,7 @@
  *   - gmst1982      : угол Гринвичского среднего сидерического времени
  *                     (AIAA 2006-6753, App. C), порт skyfield sgp4lib.theta_GMST1982.
  *   - azel_teme     : азимут/угол места спутника (TEME) относительно станции (ECEF),
- *                     порт src/physics/observation.get_az_el_from_eci.
+ *                     SEZ-геометрия (South-East-Zenith).
  *
  * Библиотека собирается в разделяемую DLL (gcc) и вызывается через ctypes.
  * Все массивы — contiguous double, C-order.
@@ -90,7 +90,7 @@ void azel_teme(const double *sat_xyz, const double *sta_ecef,
             az_deg[i] = 0.0;
             continue;
         }
-        el = asin(u / dist);
+        el = asin(fmin(fmax(u / dist, -1.0), 1.0));
         az = atan2(e, no);
         if (az < 0.0)
             az += TAU;
@@ -189,7 +189,7 @@ void compute_obs(const double *sat_xyz, const double *sta_ecef,
             sin_az[i] = 0.0; cos_az[i] = 1.0;
         }
         /* az/el в градусах (для производных) */
-        double el = asin(u / dist);
+        double el = asin(fmin(fmax(u / dist, -1.0), 1.0));
         double az = atan2(e, no);
         if (az < 0.0) az += TAU;
         el_deg[i] = el * RAD2DEG;
@@ -220,7 +220,7 @@ void alt_only(const double *sat_xyz, const double *sta_ecef,
         double u = clat*clon*xe + clat*slon*ye + slat*ze;
         double dist = sqrt((xe*xe + ye*ye + ze*ze));
         if (dist == 0.0) { el_deg[i] = -90.0; continue; }
-        el_deg[i] = asin(u / dist) * RAD2DEG;
+        el_deg[i] = asin(fmin(fmax(u / dist, -1.0), 1.0)) * RAD2DEG;
     }
 }
 

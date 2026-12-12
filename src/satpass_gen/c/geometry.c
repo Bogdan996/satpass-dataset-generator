@@ -1,7 +1,7 @@
 /*
  * geometry.c — Геометрия: GMST, Az/El, ECEF/ECI, станция.
  *
- * Объединяет функции из kernels.c (GMST, Az/El) и frame.py (ECI/ECEF, станция).
+ * Объединяет GMST/AzEl из kernels.c и ECEF/ECI преобразования станции.
  * Все константы согласованы с Python-реализацией.
  */
 #include "generator.h"

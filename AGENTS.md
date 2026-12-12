@@ -64,9 +64,12 @@ When changing C functions you must:
 * update `ABI_VERSION` / `SCHEMA_VERSION` constants on incompatible changes;
 * rebuild `ckernels.dll`.
 
-### 3. DLL Not in Git
-`ckernels.dll` is built locally via `build_dll.ps1` and is in `.gitignore`.
-Prebuilt DLLs are published in GitHub Releases on tagging.
+### 3. DLL Copies in Git
+`ckernels.dll` is built by `build_dll.ps1`, which writes the repository-root copy
+and copies it into `src/satpass_gen/`. Both copies are tracked for convenience so a
+fresh clone runs without a compiler; rebuild after any C change (the script
+overwrites both). Never hand-edit the DLL. Tagged releases also attach a freshly
+built `ckernels.dll` (see `.github/workflows/release.yml`).
 
 ### 4. Determinism
 Generation must be bit-for-bit reproducible with the same `seed` and same TLE file.

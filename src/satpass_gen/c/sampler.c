@@ -1,8 +1,7 @@
 /*
  * sampler.c — Сэмплер 6D пространства координат.
  *
- * Прямой порт sampler.py::sample_batch().
- * Сэмплирует (Az₀, El₀, ρ, ρ̇, ω, ψ, GMST) из физически
+ * Семплирует (Az₀, El₀, ρ, ρ̇, ω, ψ, GMST) из физически
  * осмысленного пространства.
  */
 #include "generator.h"
@@ -110,33 +109,33 @@ static void _sample_one(Sample6D *out, const SamplerCfg *cfg, RngState *rng)
     double u5 = rng_uniform(rng);
     double u6 = rng_uniform(rng);
 
-        /* Azimuth: uniform [0, 2π) */
-        out->az_rad = cfg->az_min_rad + u0 * (cfg->az_max_rad - cfg->az_min_rad);
+    /* Azimuth: uniform [0, 2π) */
+    out->az_rad = cfg->az_min_rad + u0 * (cfg->az_max_rad - cfg->az_min_rad);
 
-        /* Elevation: uniform in sin(El) → bias toward high El */
-        double sin_el = u1 * (sin_el_max - sin_el_min) + sin_el_min;
-        out->el_rad = asin(fmin(fmax(sin_el, -1.0), 1.0));
+    /* Elevation: uniform in sin(El) */
+    double sin_el = u1 * (sin_el_max - sin_el_min) + sin_el_min;
+    out->el_rad = asin(fmin(fmax(sin_el, -1.0), 1.0));
 
-        /* Range: uniform in log space */
-        double log_rho = u2 * (log_rho_max - log_rho_min) + log_rho_min;
-        out->rho_km = exp(log_rho);
+    /* Range: uniform in log space */
+    double log_rho = u2 * (log_rho_max - log_rho_min) + log_rho_min;
+    out->rho_km = exp(log_rho);
 
-        /* Range rate: uniform in asinh space */
-        double asinh_val = u3 * (asinh_hi - asinh_lo) + asinh_lo;
-        out->rho_dot_km_s = sinh(asinh_val);
+    /* Range rate: uniform in asinh space */
+    double asinh_val = u3 * (asinh_hi - asinh_lo) + asinh_lo;
+    out->rho_dot_km_s = sinh(asinh_val);
 
-        /* Angular rate: v_transverse / rho */
-        double log_vt = u4 * (log_vt_max - log_vt_min) + log_vt_min;
-        double v_t = exp(log_vt);
-        double omega = v_t / out->rho_km;
-        out->omega_rad_s = fmin(fmax(omega, cfg->omega_min_rad_s),
-                                cfg->omega_max_rad_s);
+    /* Angular rate: v_transverse / rho */
+    double log_vt = u4 * (log_vt_max - log_vt_min) + log_vt_min;
+    double v_t = exp(log_vt);
+    double omega = v_t / out->rho_km;
+    out->omega_rad_s = fmin(fmax(omega, cfg->omega_min_rad_s),
+                            cfg->omega_max_rad_s);
 
-        /* Angular direction: uniform [0, 2π) */
-        out->psi_rad = cfg->psi_min_rad + u5 * (cfg->psi_max_rad - cfg->psi_min_rad);
+    /* Angular direction: uniform [0, 2π) */
+    out->psi_rad = cfg->psi_min_rad + u5 * (cfg->psi_max_rad - cfg->psi_min_rad);
 
-        /* GMST: uniform [0, 2π) */
-        out->gmst_rad = u6 * GEN_TAU;
+    /* GMST: uniform [0, 2π) */
+    out->gmst_rad = u6 * GEN_TAU;
 }
 
 static uint64_t _mix64(uint64_t x)

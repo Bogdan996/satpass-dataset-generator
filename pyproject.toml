@@ -31,6 +31,14 @@ dependencies = [
     "sgp4>=2.20",
 ]
 
+[project.urls]
+Homepage = "https://github.com/Bogdan996/satpass-dataset-generator"
+Repository = "https://github.com/Bogdan996/satpass-dataset-generator"
+Issues = "https://github.com/Bogdan996/satpass-dataset-generator/issues"
+
+[project.scripts]
+satpass-gen = "satpass_gen.generate_dataset:main"
+
 [project.optional-dependencies]
 dev = [
     "pytest>=7.0",
@@ -42,7 +50,7 @@ where = ["src"]
 include = ["satpass_gen*"]
 
 [tool.setuptools.package-data]
-satpass_gen = ["c/*.c", "c/*.h"]
+satpass_gen = ["c/*.c", "c/*.h", "*.dll"]
 
 [tool.setuptools]
 include-package-data = true

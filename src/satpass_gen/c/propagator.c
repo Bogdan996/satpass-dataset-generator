@@ -1,8 +1,7 @@
 /*
  * propagator.c — J2 RK4 пропагатор.
  *
- * Прямой порт generator.py::propagate_np() + _rk4_step_np() + _j2_acceleration_np().
- * RK4 с автоматическим подшагированием (макс. 120с на шаг).
+ * J2 RK4 пропагатор с автоматическим подшагиванием (макс. 120с на шаг).
  */
 #include "generator.h"
 

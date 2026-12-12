@@ -23,8 +23,8 @@ python -m satpass_gen.validate_output outputs
 
 Файл `.github/workflows/ci.yml` запускается при каждом push и PR:
 
-1. Установка Python 3.11 на Windows.
-2. Установка MSYS2 ucrt64 gcc.
+1. Установка Python (матрица 3.10/3.11/3.12) на Windows.
+2. Поиск MSYS2 ucrt64 gcc (предустановлен на GitHub Windows runners; его находит `build_dll.ps1`).
 3. Сборка `ckernels.dll` через `build_dll.ps1`.
 4. Установка Python-зависимостей.
 5. Запуск `pytest`.

@@ -34,8 +34,13 @@ Write-Host "out  : $out"
 Write-Host "files: $($cFiles.Count) C files"
 Write-Host "n_obs: $NObs"
 
-& $gcc -O3 -march=native -fopenmp -shared -fPIC "-DGEN_N_OBS=$NObs" -o $out @cFiles -lm
+& $gcc -O3 -Wall -Wextra -fopenmp -shared -fPIC "-DGEN_N_OBS=$NObs" -o $out @cFiles -lm
 if ($LASTEXITCODE -ne 0) { throw "Build failed (exit $LASTEXITCODE)" }
+
+# Загрузчик ищет DLL в каталоге пакета: копируем туда же (корень — для релизов).
+$pkgDll = Join-Path $here "src\satpass_gen\ckernels.dll"
+Copy-Item $out $pkgDll -Force
+Write-Host "copied: $pkgDll"
 
 $fileSize = (Get-Item $out).Length / 1MB
 Write-Host "OK: $out built ($([math]::Round($fileSize, 1)) MB)"

@@ -128,22 +128,24 @@ static int _robust_fit(const double *time, const double *az, const double *el,
                        double *rms_out, double *rate_sigma_out,
                        double *daz, double *del, double *d2az, double *d2el)
 {
-    int ids[GEN_MAX_RAW], n=0;
-    for (int i=0;i<n_raw;i++) if (time[i] >= center-half_window-1e-9 &&
+    int *ids=(int*)malloc((size_t)GEN_MAX_RAW*sizeof(int)), n=0;
+    if(!ids)return 0;
+    for (int i=0;i<n_raw;i++) if (n<GEN_MAX_RAW &&
+                                   time[i] >= center-half_window-1e-9 &&
                                    time[i] <= center+half_window+1e-9) ids[n++]=i;
-    if (n<3) return 0;
+    if (n<3) { free(ids); return 0; }
     double *tt=(double*)malloc((size_t)n*sizeof(double));
     double *yy=(double*)malloc((size_t)n*sizeof(double));
     double *w=(double*)malloc((size_t)n*sizeof(double));
     double *res=(double*)malloc((size_t)n*sizeof(double));
-    if (!tt || !yy || !w || !res) { free(tt);free(yy);free(w);free(res);return 0; }
+    if (!tt || !yy || !w || !res) { free(ids);free(tt);free(yy);free(w);free(res);return 0; }
     for (int i=0;i<n;i++) {tt[i]=time[ids[i]];w[i]=1.0;}
 
     double cxyz[3][3]={{0}};
     for (int iter=0;iter<3;iter++) {
         for (int d=0;d<3;d++) {
             for (int i=0;i<n;i++) yy[i]=los[ids[i]][d];
-            if (!_fit_scalar(tt,yy,w,n,center,cxyz[d])) {free(tt);free(yy);free(w);free(res);return 0;}
+            if (!_fit_scalar(tt,yy,w,n,center,cxyz[d])) {free(ids);free(tt);free(yy);free(w);free(res);return 0;}
         }
         double sum2=0.0;
         for (int i=0;i<n;i++) {
@@ -155,7 +157,7 @@ static int _robust_fit(const double *time, const double *az, const double *el,
         for (int i=0;i<n;i++) w[i]=res[i]<=huber?1.0:huber/res[i];
     }
     double norm=sqrt(cxyz[0][0]*cxyz[0][0]+cxyz[1][0]*cxyz[1][0]+cxyz[2][0]*cxyz[2][0]);
-    if (!(norm>1e-12)) {free(tt);free(yy);free(w);free(res);return 0;}
+    if (!(norm>1e-12)) {free(ids);free(tt);free(yy);free(w);free(res);return 0;}
     for (int d=0;d<3;d++) fit_los[d]=cxyz[d][0]/norm;
     double dot=fit_los[0]*cxyz[0][1]+fit_los[1]*cxyz[1][1]+fit_los[2]*cxyz[2][1];
     for (int d=0;d<3;d++) fit_dlos[d]=(cxyz[d][1]-dot*fit_los[d])/norm;
@@ -164,14 +166,14 @@ static int _robust_fit(const double *time, const double *az, const double *el,
     *rms_out=sqrt(sum2/n); *rate_sigma_out=*rms_out/sqrt(fmax(sxx,1e-12));
 
     int anchor=_nearest_time(time,n_raw,center);
-    if(anchor<0){free(tt);free(yy);free(w);free(res);return 0;}
+    if(anchor<0){free(ids);free(tt);free(yy);free(w);free(res);return 0;}
     for(int i=0;i<n;i++) yy[i]=az[anchor]+_angle_delta(az[ids[i]],az[anchor]);
     double caz[3],cel[3];
-    if(!_fit_scalar(tt,yy,w,n,center,caz)){free(tt);free(yy);free(w);free(res);return 0;}
+    if(!_fit_scalar(tt,yy,w,n,center,caz)){free(ids);free(tt);free(yy);free(w);free(res);return 0;}
     for(int i=0;i<n;i++) yy[i]=el[ids[i]];
-    if(!_fit_scalar(tt,yy,w,n,center,cel)){free(tt);free(yy);free(w);free(res);return 0;}
+    if(!_fit_scalar(tt,yy,w,n,center,cel)){free(ids);free(tt);free(yy);free(w);free(res);return 0;}
     *daz=caz[1];*d2az=2.0*caz[2];*del=cel[1];*d2el=2.0*cel[2];
-    free(tt);free(yy);free(w);free(res);return 1;
+    free(ids);free(tt);free(yy);free(w);free(res);return 1;
 }
 
 static int _finite_differences(const double *time,const double *az,const double *el,
@@ -257,7 +259,8 @@ int extract_pass_features(
     double r[3]={r0_current[0],r0_current[1],r0_current[2]},v[3]={v0_current[0],v0_current[1],v0_current[2]},prev=0.0;
     double mask=cfg->el_min_deg*deg;
     for(int i=0;i<n_raw;i++){
-        double dt=raw_t[i]-prev;if(fabs(dt)>1e-12)propagate_j2(r,v,dt,r,v);prev=raw_t[i];
+        double dt=raw_t[i]-prev;if(fabs(dt)>1e-12)propagate_j2(r,v,dt,r,v);
+        prev=raw_t[i];
         if(!_finite3(r)||!_finite3(v)){free(raw_az);free(raw_el);free(raw_los);return GEN_STATUS_NUMERIC_FAILURE;}
         double gmst=_wrap_2pi(gmst_epoch_rad+GEN_EARTH_ROT_RATE*raw_t[i]);double sr[3],sv[3],az,el;
         station_state_eci(gmst,station->lat_rad,station->lon_rad,station->alt_km,sr,sv);
