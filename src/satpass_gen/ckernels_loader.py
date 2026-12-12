@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import ctypes
 import os
+import shutil
 import sys
 
 import numpy as np
@@ -140,14 +141,27 @@ def _load():
             f"ckernels.dll not found: {_DLL_PATH}. "
             "Build: powershell -ExecutionPolicy Bypass -File build_dll.ps1"
         )
-    # Add DLL search directories for MSYS2 OpenMP dependency
+    # Add DLL search directories for the OpenMP runtime (libgomp-1.dll).
+    # Priority: bundled copies next to ckernels.dll (package/root), then
+    # $CKERNELS_MSYS2_BIN, known MSYS2 locations, then the directory of
+    # whatever gcc is on PATH (GitHub Windows runners put MSYS2 there,
+    # which is neither C:\tools\... nor C:\msys64\... by default).
     if sys.platform == "win32":
-        msys2_bin = os.environ.get(
-            "CKERNELS_MSYS2_BIN", r"C:\tools\msys64\ucrt64\bin"
-        )
-        if os.path.isdir(msys2_bin):
-            os.add_dll_directory(msys2_bin)
-        os.add_dll_directory(_HERE)
+        _dirs: list[str] = [_HERE, os.path.dirname(os.path.dirname(_HERE))]
+        _env_bin = os.environ.get("CKERNELS_MSYS2_BIN")
+        if _env_bin:
+            _dirs.append(_env_bin)
+        _dirs += [
+            r"C:\tools\msys64\ucrt64\bin",
+            r"C:\msys64\ucrt64\bin",
+            r"C:\msys64\mingw64\bin",
+        ]
+        _gcc = shutil.which("gcc") or shutil.which("gcc.exe")
+        if _gcc:
+            _dirs.append(os.path.dirname(_gcc))
+        for _d in _dirs:
+            if _d and os.path.isdir(_d):
+                os.add_dll_directory(_d)
     lib = ctypes.CDLL(_DLL_PATH)
 
     # --- Old kernels.c functions ---

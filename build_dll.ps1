@@ -41,9 +41,22 @@ Write-Host "n_obs: $NObs"
 if ($LASTEXITCODE -ne 0) { throw "Build failed (exit $LASTEXITCODE)" }
 
 # Загрузчик ищет DLL в каталоге пакета: копируем туда же (корень — для релизов).
-$pkgDll = Join-Path $here "src\satpass_gen\ckernels.dll"
+$pkgDir = Join-Path $here "src\satpass_gen"
+$pkgDll = Join-Path $pkgDir "ckernels.dll"
 Copy-Item $out $pkgDll -Force
 Write-Host "copied: $pkgDll"
+
+# Рантайм OpenMP (libgomp + libwinpthread) бандлим рядом с DLL, иначе загрузка
+# падает на машинах без MSYS2 или при MSYS2 в нестандартном месте (напр. CI).
+$gccBin = Split-Path $gcc -Parent
+foreach ($depName in @("libgomp-1.dll", "libwinpthread-1.dll")) {
+    $depSrc = Join-Path $gccBin $depName
+    if (Test-Path $depSrc) {
+        Copy-Item $depSrc (Join-Path $pkgDir $depName) -Force
+        Copy-Item $depSrc (Join-Path $here $depName) -Force
+        Write-Host "copied runtime: $depName"
+    }
+}
 
 $fileSize = (Get-Item $out).Length / 1MB
 Write-Host "OK: $out built ($([math]::Round($fileSize, 1)) MB)"
