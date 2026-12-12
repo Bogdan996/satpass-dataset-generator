@@ -41,21 +41,22 @@ observation_noise:
   distribution: gaussian      # только gaussian поддерживается
   seed: 42                    # seed шума (детерминирован по (tle_index, pass_index))
 
-# Пассивный реалистичный шум для пилота окон 60x5с (режим W-IN/W-OUT)
-# При enabled=false поведение бит-в-бит совпадает с legacy.
-observation_noise.passive:
-  enabled: false
-  el_dependent: true          # рост белого шума к горизонту ~ 1/sin(el)
-  el_dep_k: 0.5
-  el_floor_deg: 5.0
-  bias_sigma_deg: 0.2         # константный per-pass сдвиг (калибровка/часы)
-  ou_sigma_deg: 0.2           # OU-процесс (коррелированный шум)
-  ou_tau_s: 5.0               # время корреляции OU (с)
-  rfi_rate: 0.015             # доля импульсных выбросов (RFI)
-  rfi_scale_deg: 5.0          # амплитуда RFI (град)
-  gap_mean_per_pass: 1.0      # среднее число пропусков на проход
-  gap_min_s: 0.5
-  gap_max_s: 3.0
+# Пассивный реалистичный шум для пилота окон 60x5с (режим W-IN/W-OUT).
+# При enabled=false поведение бит-в-бит совпадает с режимом без пассивного шума.
+# ВНИМАНИЕ: блок должен быть ВЛОЖЕН в observation_noise (код читает cfg["passive"]).
+  passive:
+    enabled: false
+    el_dependent: true          # рост белого шума к горизонту ~ 1/sin(el)
+    el_dep_k: 0.5
+    el_floor_deg: 5.0
+    bias_sigma_deg: 0.2         # константный per-pass сдвиг (калибровка/часы)
+    ou_sigma_deg: 0.2           # OU-процесс (коррелированный шум)
+    ou_tau_s: 5.0               # время корреляции OU (с)
+    rfi_rate: 0.015             # доля импульсных выбросов (RFI)
+    rfi_scale_deg: 5.0          # амплитуда RFI (град)
+    gap_mean_per_pass: 1.0      # среднее число пропусков на проход
+    gap_min_s: 0.5
+    gap_max_s: 3.0
 
 # Компрессия трека (направление A): оконный робастный Huber-фит сырого 10 Гц стрима.
 # fit_los_* — сглаженный ECI LOS, fit_dlos_* — его производная, fit_*_sigma_* — качество фита.

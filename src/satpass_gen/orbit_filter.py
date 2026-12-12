@@ -29,6 +29,8 @@ def is_leo(sat, min_mean_motion=11.25, max_ecc=0.30,
     revday, ecc, a, perigee, apogee = orbit_geometry(sat)
     if not np.isfinite(a) or a <= 0:
         return False
+    if not (np.isfinite(revday) and np.isfinite(ecc)):
+        return False
     if revday < min_mean_motion:
         return False
     if ecc > max_ecc:

@@ -12,14 +12,34 @@ from __future__ import annotations
 import ctypes
 import os
 import sys
-from typing import Tuple
 
 import numpy as np
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
-_DLL_PATH = os.environ.get("CKERNELS_DLL_PATH", os.path.join(_HERE, "ckernels.dll"))
-if not os.path.isabs(_DLL_PATH):
-    _DLL_PATH = os.path.join(_HERE, _DLL_PATH)
+
+
+def _resolve_dll_path() -> str:
+    """Найти ckernels.dll: $CKERNELS_DLL_PATH → каталог пакета → корень репозитория.
+
+    Корень репозитория нужен, потому что build_dll.ps1 исторически писал DLL
+    туда; после установки wheel DLL лежит только в пакете.
+    """
+    env = os.environ.get("CKERNELS_DLL_PATH")
+    candidates: list[str] = []
+    if env:
+        candidates.append(env if os.path.isabs(env) else os.path.join(_HERE, env))
+    candidates.append(os.path.join(_HERE, "ckernels.dll"))
+    # src/satpass_gen -> корень репозитория (два уровня вверх от каталога пакета)
+    candidates.append(
+        os.path.join(os.path.dirname(os.path.dirname(_HERE)), "ckernels.dll")
+    )
+    for cand in candidates:
+        if os.path.exists(cand):
+            return cand
+    return candidates[-2] if len(candidates) > 1 else candidates[0]
+
+
+_DLL_PATH = _resolve_dll_path()
 
 _c_double_p = ctypes.POINTER(ctypes.c_double)
 _c_int_p = ctypes.POINTER(ctypes.c_int)
@@ -275,7 +295,7 @@ def gmst(jd) -> np.ndarray:
     return out
 
 
-def azel(sat_xyz, sta_ecef, gmst_arr, lat_rad: float, lon_rad: float) -> Tuple[np.ndarray, np.ndarray]:
+def azel(sat_xyz, sta_ecef, gmst_arr, lat_rad: float, lon_rad: float) -> tuple[np.ndarray, np.ndarray]:
     """Azimuth (0..360) and elevation (deg) of TEME satellite over ECEF station."""
     sat = _as_cdouble(sat_xyz).reshape(-1, 3)
     sta = _as_cdouble(sta_ecef).reshape(3)
@@ -291,7 +311,7 @@ def azel(sat_xyz, sta_ecef, gmst_arr, lat_rad: float, lon_rad: float) -> Tuple[n
     return az, el
 
 
-def sidereal_phase(gmst_arr) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+def sidereal_phase(gmst_arr) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """(sidereal_seconds, sin_time, cos_time) from GMST angle array (rad)."""
     g = _as_cdouble(gmst_arr)
     n = g.shape[0]
@@ -487,7 +507,7 @@ def generate(
     derivative_method: int = DERIVATIVE_FINITE_DIFFERENCE,
     noise_enabled: bool = True,
     return_metadata: bool = False,
-) -> Tuple[np.ndarray, int]:
+) -> tuple[np.ndarray, int]:
     """Generate n_samples passes via C generator.
 
     Returns (row_data, n_valid), where

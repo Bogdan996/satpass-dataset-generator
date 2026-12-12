@@ -149,6 +149,9 @@ def _normalize_noise_config(observation_noise):
         "derivative_dt_sec": float(cfg.get("derivative_dt_sec", 0.1)),
         "distribution": str(cfg.get("distribution", "gaussian")).lower(),
         "seed": int(cfg.get("seed", 42)),
+        # passive вкладывается сюда, чтобы _normalize_passive_config ниже
+        # видел его и в fitted-track features, и в denoiser-окнах.
+        "passive": cfg.get("passive") or {},
     }
 
 
@@ -1029,7 +1032,7 @@ def build_pass_rows(sat, tle_index, pass_index, t_rise, t_set, n_obs,
             return None
         cols.update(fitf)
     else:
-        _fill_fitted_nan(cols, n_obs)
+        _fill_fitted_nan(cols, n_obs, extra_fitted_columns(comp_cfg))
     for ci, name in enumerate(FWD_COL_NAMES):
         cols[name] = fwd[:, ci]
 

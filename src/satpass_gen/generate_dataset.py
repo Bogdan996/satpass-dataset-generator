@@ -6,9 +6,9 @@ C-ускоренные ядра (gmst, azel), sgp4 из библиотеки, п
 порт skyfield. Многопроцессность с возобновлением.
 
 Запуск:
-    python generator/generate_dataset.py \
-        --config generator/generator_config.yaml \
-        --tle   generator/tle2004_5of8.txt
+    python -m satpass_gen.generate_dataset \
+        --config configs/generator_config.yaml \
+        --tle   data/sample_tle.txt
 """
 from __future__ import annotations
 
@@ -40,6 +40,8 @@ def scan_tle_offsets(path: str, limit: int | None = None) -> list[int]:
     Возвращает список byte-offset'ов. ТLE-пара = строка1 + строка2.
     Файл имеет формат «без имени» — только 2 строки на пару.
     """
+    if limit is not None and limit <= 0:
+        return []
     offsets = []
     with open(path, "rb") as f:
         while True:
@@ -328,10 +330,29 @@ def main():
     with open(args.config) as fh:
         config = yaml.safe_load(fh)
 
+    if not isinstance(config, dict):
+        ap.error(f"config must be a YAML mapping, got {type(config).__name__}")
+    config.setdefault("runtime", {})
+    config.setdefault("output", {})
+
     if args.workers is not None:
         config["runtime"]["workers"] = args.workers
     if args.max_satellites is not None:
         config["runtime"]["max_satellites"] = args.max_satellites
+
+    for _key in ("station", "threshold_deg", "n_obs_per_pass", "window_days", "output", "runtime"):
+        if _key not in config:
+            ap.error(f"missing required config key: {_key}")
+
+    # workers <= 0 означает «авто» (число ядер CPU), как обещает документация.
+    _workers = int(config["runtime"].get("workers", 0) or 0)
+    if _workers <= 0:
+        _workers = os.cpu_count() or 1
+    config["runtime"]["workers"] = _workers
+
+    _max_n = config["runtime"].get("max_satellites")
+    if _max_n is not None and int(_max_n) <= 0:
+        ap.error("runtime.max_satellites must be positive or null (all)")
 
     output_dir = args.output_dir or config["output"]["dir"]
     os.makedirs(output_dir, exist_ok=True)
@@ -342,6 +363,9 @@ def main():
     offsets = scan_tle_offsets(args.tle, limit=max_n)
     n_pairs = len(offsets)
     print(f"  found {n_pairs} TLE pairs (limit={max_n})")
+    if n_pairs == 0:
+        print("No TLE pairs found — nothing to do.")
+        return
 
     # --- раздача шардов ---
     workers = min(config["runtime"]["workers"], n_pairs)
