@@ -50,6 +50,10 @@ python -m satpass_gen.generate_dataset `
 ```
 
 Чанки пишутся в `outputs/sat_passes_chunk_{wid}_{seq:05d}.parquet`.
+После `pip install -e .` доступна консольная команда `satpass-gen`:
+`satpass-gen --config configs/generator_config.yaml --tle data/sample_tle.txt`.
+При включённом `window_pilot.enabled` рядом пишутся окна денойзера `*_windows_*.npz`
+(см. `docs/config_reference_RU.md`).
 
 ### 4. Проверить вывод
 
@@ -98,7 +102,8 @@ python -m satpass_gen.validate_output outputs
 * [docs/architecture_RU.md](docs/architecture_RU.md) — архитектура конвейера одного спутника.
 * [docs/config_reference_RU.md](docs/config_reference_RU.md) — полное описание всех параметров YAML.
 * [docs/ci_cd_RU.md](docs/ci_cd_RU.md) — запуск CI/CD и сборка релизов.
-* [AGENTS.md](AGENTS.md) — инструкции для кодинг-агентов (контекст, команды, ограничения).
+* [AGENTS_RU.md](AGENTS_RU.md) — инструкции для кодинг-агентов (контекст, команды, ограничения).
+* [CONTRIBUTING.md](CONTRIBUTING.md) — как вносить вклад; [SECURITY.md](SECURITY.md) — сообщение об уязвимостях; [CHANGELOG.md](CHANGELOG.md) — история релизов.
 * [README.md](README.md) — английская версия этого документа.
 
 ## Требования

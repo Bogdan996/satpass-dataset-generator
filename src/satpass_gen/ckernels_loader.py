@@ -142,7 +142,9 @@ def _load():
         )
     # Add DLL search directories for MSYS2 OpenMP dependency
     if sys.platform == "win32":
-        msys2_bin = r"C:\tools\msys64\ucrt64\bin"
+        msys2_bin = os.environ.get(
+            "CKERNELS_MSYS2_BIN", r"C:\tools\msys64\ucrt64\bin"
+        )
         if os.path.isdir(msys2_bin):
             os.add_dll_directory(msys2_bin)
         os.add_dll_directory(_HERE)

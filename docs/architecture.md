@@ -60,6 +60,14 @@ TLE pair
 | `generate_batch_v2` | Batch pass generation (C generator) |
 | `propagate_j2` | J2 propagator (RK4) |
 
+## Two Schemas — Do Not Confuse Them
+
+* **TLE pipeline (this tool's CLI):** 91-column parquet schema from `build_rows.py`.
+* **Synthetic C batch generator** (`ckernels_loader.generate()` → `generate_batch_v2`):
+  a separate 90-column row layout (`GEN_N_COLS` in `generator.h`, first two entries
+  unused) used only by that experimental API. The CLI never calls it; do not mix
+  the two layouts when consuming data.
+
 ## Performance
 
 The bottleneck is `sgp4_array` (native C++, ~26% of time). Optimisations:

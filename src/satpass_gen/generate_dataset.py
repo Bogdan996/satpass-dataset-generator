@@ -188,7 +188,11 @@ def _worker_run(worker_id: int, shard: list[tuple[int, int]]) -> dict:
             if tle_index <= resume_tle:
                 continue
 
-            l1, l2 = read_pair(f, off)
+            try:
+                l1, l2 = read_pair(f, off)
+            except (UnicodeDecodeError, OSError):
+                n_err_skip += 1
+                continue
             try:
                 sat = Satrec.twoline2rv(l1, l2)
             except Exception:
@@ -219,12 +223,18 @@ def _worker_run(worker_id: int, shard: list[tuple[int, int]]) -> dict:
                 n_err_skip += 1
                 continue
 
-            pass_rows_list = B.build_all_pass_rows(
-                sat, tle_index, found, cfg["n_obs"],
-                cfg["sta_ecef"], cfg["lat"], cfg["lon"],
-                observation_noise=cfg["observation_noise"],
-                track_compression=cfg["track_compression"],
-            )
+            try:
+                pass_rows_list = B.build_all_pass_rows(
+                    sat, tle_index, found, cfg["n_obs"],
+                    cfg["sta_ecef"], cfg["lat"], cfg["lon"],
+                    observation_noise=cfg["observation_noise"],
+                    track_compression=cfg["track_compression"],
+                )
+            except Exception:
+                # Одна битая дуга (вырожденный фит, неподдержанная опция шума и т.п.)
+                # не должна ронять весь воркер.
+                n_err_skip += 1
+                continue
             for rows in pass_rows_list:
                 nr = len(rows["tle_index"])
                 buf.append(rows)

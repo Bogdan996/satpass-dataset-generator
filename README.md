@@ -54,6 +54,10 @@ python -m satpass_gen.generate_dataset `
 ```
 
 Chunks are written to `outputs/sat_passes_chunk_{wid}_{seq:05d}.parquet`.
+After `pip install -e .`, the `satpass-gen` console script is equivalent:
+`satpass-gen --config configs/generator_config.yaml --tle data/sample_tle.txt`.
+When `window_pilot.enabled` is set, denoiser windows are written alongside as
+`*_windows_*.npz` files (see `docs/config_reference.md`).
 
 ### 4. Validate output
 
@@ -102,6 +106,7 @@ To start from scratch, delete the `outputs/` directory.
 * [docs/config_reference.md](docs/config_reference.md) — full description of all YAML parameters.
 * [docs/ci_cd.md](docs/ci_cd.md) — CI/CD and release process.
 * [AGENTS.md](AGENTS.md) — instructions for coding agents (context, commands, constraints).
+* [CONTRIBUTING.md](CONTRIBUTING.md) — how to contribute; [SECURITY.md](SECURITY.md) — reporting vulnerabilities; [CHANGELOG.md](CHANGELOG.md) — release history.
 * [README_RU.md](README_RU.md) — Russian version of this document.
 
 ## Requirements

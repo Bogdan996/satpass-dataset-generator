@@ -426,9 +426,14 @@ def _fit_single_window(t_stream, los, jd_obs, t0_stream_sec, half_sec,
                     dir_sig[k] = np.nan; rate_sig[k] = np.nan; rms_arr[k] = np.nan
                     continue
         tau = t_stream[mask] - tk
-        beta, cov0_sq, cov1_sq, rms, _n = _huber_window_fit(
-            tau, los[mask], comp_cfg["poly_order"],
-            comp_cfg["huber_iters"], comp_cfg["huber_c"])
+        try:
+            beta, cov0_sq, cov1_sq, rms, _n = _huber_window_fit(
+                tau, los[mask], comp_cfg["poly_order"],
+                comp_cfg["huber_iters"], comp_cfg["huber_c"])
+        except np.linalg.LinAlgError:
+            fit_los[k] = np.nan; fit_dlos[k] = np.nan
+            dir_sig[k] = np.nan; rate_sig[k] = np.nan; rms_arr[k] = np.nan
+            continue
         fit_los[k] = beta[0]
         fit_dlos[k] = beta[1]
         dir_sig[k] = math.sqrt(max(cov0_sq.max(), 1e-24))
