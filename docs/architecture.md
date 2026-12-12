@@ -1,75 +1,75 @@
-# Архитектура конвейера одного спутника
+# Single-Satellite Pipeline Architecture
 
-Конвейер обрабатывает каждый спутник из TLE-файла независимо. Воркеры работают параллельно
-по шардам TLE-пар.
+The pipeline processes each satellite from the TLE file independently. Workers run in parallel
+over TLE shards.
 
-## Этапы обработки одного спутника
+## Processing Stages for One Satellite
 
 ```
-TLE-пара
+TLE pair
     │
     ▼
-1. Satrec.twoline2rv(L1, L2)  — парсинг TLE (sgp4)
+1. Satrec.twoline2rv(L1, L2)  — TLE parsing (sgp4)
     │
     ▼
-2. orbit_filter.is_leo(sat)   — LEO-фильтр (опционально, по kepler-элементам)
+2. orbit_filter.is_leo(sat)   — LEO filter (optional, based on Kepler elements)
     │
     ▼
-3. passes.find_events(...)    — поиск rise/culminate/set в окне ±window_days
-                                (порт skyfield, C-ускорение скобок/экстремумов)
+3. passes.find_events(...)    — search for rise/culminate/set within ±window_days
+                                (port of skyfield, C-accelerated brackets/extrema)
     │
     ▼
-4. build_rows.build_all_pass_rows(...)  — сборка n_obs точек на проход:
-      a) sgp4_array — состояния (r, v) на якорных эпохах
+4. build_rows.build_all_pass_rows(...) — assemble n_obs points per pass:
+      a) sgp4_array — states (r, v) at anchor epochs
       b) compute_obs (C) — Az/El, sidereal_seconds, sin/cos
-      c) конечные разности — производные 1-го и 2-го порядка
-      d) sgp4_array — forward-таргеты (+1h…+10min)
-      e) observed-arc геометрия (ECEF→ECI LOS)
-      f) опционально: observation_noise (шум на якорях)
-      g) опционально: track_compression (Huber-фит 10 Гц стрика)
+      c) finite differences — 1st and 2nd order derivatives
+      d) sgp4_array — forward targets (+1h … +10min)
+      e) observed-arc geometry (ECEF→ECI LOS)
+      f) optional: observation_noise (noise on anchors)
+      g) optional: track_compression (Huber fit of raw 10 Hz stream)
     │
     ▼
-5. Запись строк в parquet-чанк (max_chunk_rows строк на файл)
+5. Write rows to parquet chunk (max_chunk_rows rows per file)
     │
     ▼
-6. Чекпоинт состояния воркера (resume поддержка)
+6. Atomic worker state checkpoint (resume support)
 ```
 
-## Модули и их rôle
+## Modules and Their Roles
 
-| Модуль | Ответственность |
-|--------|-----------------|
-| `generate_dataset.py` | Оркестратор: сканирование TLE, шардирование, multiprocessing Pool, запись чанков, resume, SIGINT |
-| `build_rows.py` | Сборка 91 колонки прохода: шум, производные, fit-трек, forward-таргеты, observed-arc |
-| `passes.py` | Поиск видимых проходов (rise/set), поддержка непрерывной видимости (GEO) |
-| `geometry.py` | WGS84 станция → ECEF, функция высоты спутника над станцией |
-| `orbit_filter.py` | LEO-фильтр по a/e/perigee/apogee из TLE |
-| `state.py` | Атомарные JSON-чекпоинты воркеров (temp + os.replace) |
-| `ckernels_loader.py` | ctypes-обёртка над `ckernels.dll` |
-| `c/*.c` | C-ядра: GMST, Az/El, search, fit, RNG, sampler, J2 провагатор |
+| Module | Responsibility |
+|--------|----------------|
+| `generate_dataset.py` | Orchestrator: TLE scanning, sharding, multiprocessing Pool, chunk writing, resume, SIGINT |
+| `build_rows.py` | Assemble 91 columns per pass: noise, derivatives, fit-track, forward targets, observed-arc |
+| `passes.py` | Visible-pass search (rise/set), continuous-visibility support (GEO) |
+| `geometry.py` | WGS84 station → ECEF, satellite elevation function over station |
+| `orbit_filter.py` | LEO filter by a/e/perigee/apogee from TLE |
+| `state.py` | Atomic JSON worker checkpoints (temp + os.replace) |
+| `ckernels_loader.py` | ctypes wrapper over `ckernels.dll` |
+| `c/*.c` | C cores: GMST, Az/El, search, fit, RNG, sampler, J2 propagator |
 
-## C-ядра (через ctypes)
+## C Cores (via ctypes)
 
-| Функция | Описание |
-|---------|----------|
-| `gmst1982` | Угол Гринвичского среднего сидерического времени |
-| `azel_teme` | Азимут/угол места спутника (TEME) относительно станции (ECEF) |
-| `compute_obs` | Комбинированный вызов: GMST + Az/El + sidereal + sin/cos за один ctypes-вызов |
-| `alt_only` | Только угол места (для поиска проходов) |
-| `find_brackets` / `find_threshold_crossings` / `identify_maxima` | Поиск скобок и экстремумов (порт skyfield searchlib) |
-| `generate_batch_v2` | Пакетная генерация проходов (C генератор) |
-| `propagate_j2` | J2 провагатор (RK4) |
+| Function | Description |
+|----------|-------------|
+| `gmst1982` | Greenwich Mean Sidereal Time angle |
+| `azel_teme` | Satellite azimuth/elevation (TEME) over station (ECEF) |
+| `compute_obs` | Combined call: GMST + Az/El + sidereal + sin/cos in one ctypes call |
+| `alt_only` | Elevation only (for pass search) |
+| `find_brackets` / `find_threshold_crossings` / `identify_maxima` | Bracket and extrema search (port of skyfield searchlib) |
+| `generate_batch_v2` | Batch pass generation (C generator) |
+| `propagate_j2` | J2 propagator (RK4) |
 
-## Производительность
+## Performance
 
-Узкое место — `sgp4_array` (нативный C++, ~26% времени). Оптимизации:
-* `compute_obs` — GMST + Az/El + sidereal в одном ctypes-вызове.
-* Батчинг sgp4: 2 вызова на спутник вместо 2×n_passes.
-* Ручные конечные разности вместо `np.gradient` (~8× быстрее на n=60).
+The bottleneck is `sgp4_array` (native C++, ~26% of time). Optimisations:
+* `compute_obs` — GMST + Az/El + sidereal in a single ctypes call.
+* sgp4 batching: 2 calls per satellite instead of 2×n_passes.
+* Manual finite differences instead of `np.gradient` (~8× faster for n=60).
 
-## Формат чекпоинта
+## Checkpoint Format
 
-Файл `_state_{worker_id}.json`:
+File `_state_{worker_id}.json`:
 ```json
 {
   "next_tle_index": 1234,
@@ -79,8 +79,8 @@ TLE-пара
 }
 ```
 
-## Детерминизм
+## Determinism
 
-Все случайные величины (шум, fit-трек) детерминированы через `SeedSequence`
-из `(seed, tle_index, pass_index)`. При одинаковых входных данных и seed
-вывод бит-в-бит идентичен.
+All random quantities (noise, track-fit) are deterministic via `SeedSequence`
+derived from `(seed, tle_index, pass_index)`. With identical inputs and seed,
+the output is bit-for-bit identical.

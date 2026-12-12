@@ -1,100 +1,100 @@
-# AGENTS.md — инструкция для кодинг-агентов
+# AGENTS.md — Instructions for Coding Agents
 
-Этот файл описывает контекст, стек и правила работы с репозиторием `satpass-gen`.
+This file describes the context, tech stack, and rules for working with the `satpass-gen` repository.
 
-## Контекст проекта
+## Project Context
 
-`satpass-gen` — автономный генератор обучающих датасетов для орбитальной детерминации.
-Вход: TLE-файл (2 строки на спутник, без имён). Выход: parquet-чанки с Az/El измерениями,
-производными, forward-таргетами и опциональной трек-компрессией.
+`satpass-gen` is a standalone training dataset generator for orbit determination.
+Input: TLE file (2 lines per satellite, no names). Output: parquet chunks with Az/El
+measurements, derivatives, forward targets, and optional track compression.
 
-Репозиторий изолирован: не зависит от обучающего конвейера (`src/`, `tests/` основного
-проекта). Внешние зависимости только через PyPI (`sgp4`, `numpy`, `pyarrow`, `scipy`,
-`PyYAML`) и локальную C-DLL (`ckernels.dll` через `ctypes`).
+The repository is isolated: it does not depend on the training pipeline (`src/`, `tests/`
+of the main project). External dependencies only via PyPI (`sgp4`, `numpy`, `pyarrow`,
+`scipy`, `PyYAML`) and the local C-DLL (`ckernels.dll` via `ctypes`).
 
-## Стек
+## Tech Stack
 
-| Компонент | Технология |
+| Component | Technology |
 |-----------|------------|
-| Язык | Python 3.10+, C99/OpenMP |
-| Сборка C | MSYS2 ucrt64 gcc (`build_dll.ps1`) |
-| Интерфейс C↔Python | `ctypes` (`ckernels_loader.py`) |
-| Упаковка | `setuptools`, `pyproject.toml` (PEP 621) |
-| Тесты | `pytest` |
+| Language | Python 3.10+, C99/OpenMP |
+| C Build | MSYS2 ucrt64 gcc (`build_dll.ps1`) |
+| C↔Python Interface | `ctypes` (`ckernels_loader.py`) |
+| Packaging | `setuptools`, `pyproject.toml` (PEP 621) |
+| Tests | `pytest` |
 | CI | GitHub Actions (Windows) |
 
-## Структура репозитория
+## Repository Structure
 
 ```
-src/satpass_gen/        # основной пакет Python
-  __init__.py           # экспортирует main()
-  generate_dataset.py   # оркестратор: Pool, шардирование, resume, запись parquet
-  build_rows.py         # сборка 91 колонки прохода, шум, fit-трек, forward-таргеты
-  passes.py             # поиск видимых проходов (порт skyfield, C-ускорение)
-  geometry.py           # WGS84 станция, функция высоты (ECEF/ECI)
-  orbit_filter.py       # LEO-фильтр по кеплеровым элементам
-  state.py              # атомарные чекпоинты воркеров (resume)
-  ckernels_loader.py    # ctypes-обёртка над ckernels.dll
-  validate_output.py    # быстрая валидация сгенерированного вывода
-  c/                    # C исходники (9 файлов + generator.h)
+src/satpass_gen/        # main Python package
+  __init__.py           # exports main()
+  generate_dataset.py   # orchestrator: Pool, sharding, resume, parquet writing
+  build_rows.py         # assemble 91 columns per pass: noise, fit-track, forward targets
+  passes.py             # visible-pass search (port of skyfield, C-accelerated)
+  geometry.py           # WGS84 station, elevation function (ECEF/ECI)
+  orbit_filter.py       # LEO filter by Kepler elements
+  state.py              # atomic worker checkpoints (resume)
+  ckernels_loader.py    # ctypes wrapper over ckernels.dll
+  validate_output.py    # fast validation of generated output
+  c/                    # C sources (9 files + generator.h)
     kernels.c, rng.c, sampler.c, propagator.c, geometry.c,
     state_builder.c, pass_finder.c, features.c, generator.c, generator.h
-configs/                # YAML конфиги генератора
-data/                   # тестовые TLE-файлы
-tests/                  # pytest-тесты
-docs/                   # документация для людей
+configs/                # YAML generator configs
+data/                   # test TLE files
+tests/                  # pytest tests
+docs/                   # documentation for humans
 .github/workflows/      # CI/CD
 ```
 
-## Важные правила
+## Important Rules
 
-### 1. Порядок колонок — krytyчно
-Схема 91 колонок задаётся в `src/satpass_gen/build_rows.py` (`COLUMN_NAMES`).
-При любом изменении порядка/списка колонок необходимо:
-* обновить `COLUMN_NAMES` и `assert len(...) == 91`;
-* обновить `src/satpass_gen/validate_output.py`;
-* обновить `docs/config_reference.md`;
-* проверить обратную совместимость с потребителями (`src/data/dataset.py` в основной репозитории).
+### 1. Column Order — Critical
+The 91-column schema is defined in `src/satpass_gen/build_rows.py` (`COLUMN_NAMES`).
+When changing the column order/list you must:
+* update `COLUMN_NAMES` and the `assert len(...) == 91`;
+* update `src/satpass_gen/validate_output.py`;
+* update `docs/config_reference.md`;
+* check backward compatibility with consumers (`src/data/dataset.py` in the main repository).
 
-### 2. C-сигнатуры — ABI контракты
-Сигнатуры функций в `generator.h` и их привязка в `ckernels_loader.py` — ABI контракты.
-При изменении C-функций необходимо:
-* обновить `generator.h`;
-* обновить `ckernels_loader.py` (`argtypes`/`restype`);
-* обновить константы `ABI_VERSION` / `SCHEMA_VERSION` при несовместимых изменениях;
-* пересобрать `ckernels.dll`.
+### 2. C Signatures — ABI Contracts
+Signatures in `generator.h` and their binding in `ckernels_loader.py` are ABI contracts.
+When changing C functions you must:
+* update `generator.h`;
+* update `ckernels_loader.py` (`argtypes`/`restype`);
+* update `ABI_VERSION` / `SCHEMA_VERSION` constants on incompatible changes;
+* rebuild `ckernels.dll`.
 
-### 3. DLL не входит в git
-`ckernels.dll` собирается локально через `build_dll.ps1` и в `.gitignore`.
-Предсборные DLL публикуются в GitHub Releases при тегировании.
+### 3. DLL Not in Git
+`ckernels.dll` is built locally via `build_dll.ps1` and is in `.gitignore`.
+Prebuilt DLLs are published in GitHub Releases on tagging.
 
-### 4. Детерминизм
-Генерация должна быть бит-в-бит воспроизводима при одинаковом `seed` и том же TLE-файле.
-Любые изменения в порядке обхода, RNG или плавающей арифметике devem проверяться
-тестом `test_determinism.py`.
+### 4. Determinism
+Generation must be bit-for-bit reproducible with the same `seed` and same TLE file.
+Any changes in traversal order, RNG, or floating-point arithmetic must be verified
+by `test_determinism.py`.
 
-### 5. Окно видимости
-Все наблюдения строго внутри видимого прохода (rise → set). Никаких данных за горизонтом.
+### 5. Visibility Window
+All observations must be strictly inside a visible pass (rise → set). No data beyond the horizon.
 
-## Команды
+## Commands
 
-| Команда | Назначение |
-|---------|------------|
-| `pip install -e .` | установить пакет в режиме разработки |
-| `powershell -ExecutionPolicy Bypass -File build_dll.ps1` | собрать C-DLL |
-| `python -m satpass_gen.generate_dataset --config configs/generator_config.yaml --tle data/sample_tle.txt` | запуск генерации |
-| `python -m satpass_gen.validate_output outputs` | валидация вывода |
-| `pytest` | запуск всех тестов |
-| `pytest -v` | подробный вывод тестов |
+| Command | Purpose |
+|---------|---------|
+| `pip install -e .` | install package in editable mode |
+| `powershell -ExecutionPolicy Bypass -File build_dll.ps1` | build C DLL |
+| `python -m satpass_gen.generate_dataset --config configs/generator_config.yaml --tle data/sample_tle.txt` | run generation |
+| `python -m satpass_gen.validate_output outputs` | validate output |
+| `pytest` | run all tests |
+| `pytest -v` | verbose test output |
 
-## Релизный процесс
+## Release Process
 
-1. Создать тег `vX.Y.Z` (SemVer).
-2. GitHub Actions собирает `ckernels.dll` и публикует_release_ с артефактами.
-3. Обновить `pyproject.toml` версию перед тегом.
+1. Create tag `vX.Y.Z` (SemVer).
+2. GitHub Actions builds `ckernels.dll` and publishes a Release with artefacts.
+3. Update `pyproject.toml` version before tagging.
 
-## Ограничения
+## Limitations
 
-* Windows-first (требуется MSYS2 для сборки C).
-* TLE-файл формата «без имени»: ровно 2 строки на спутник.
-* LEO-фильтр включен по умолчанию; отключите для всех классов орбит.
+* Windows-first (MSYS2 required for C build).
+* TLE file format "without names": exactly 2 lines per satellite.
+* LEO filter enabled by default; disable for all orbit classes.

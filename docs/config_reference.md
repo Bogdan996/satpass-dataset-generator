@@ -1,133 +1,133 @@
-# Справочник конфигурации (YAML)
+# Configuration Reference (YAML)
 
-Полное описание всех секций `configs/generator_config.yaml`.
+Full description of all sections in `configs/generator_config.yaml`.
 
-## `station` — координаты станции наблюдения
+## `station` — observation station coordinates
 
-| Ключ | Тип | По умолчанию | Описание |
-|------|-----|--------------|----------|
-| `lat_deg` | float | 55.7558 | Геодезическая широта станции (градусы) |
-| `lon_deg` | float | 37.6173 | Геодезическая долгота станции (градусы) |
-| `alt_km` | float | 0.156 | Высота станции над эллипсоидом WGS84 (км) |
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| `lat_deg` | float | 55.7558 | Station geodetic latitude (degrees) |
+| `lon_deg` | float | 37.6173 | Station geodetic longitude (degrees) |
+| `alt_km` | float | 0.156 | Station altitude above WGS84 ellipsoid (km) |
 
-## `threshold_deg` — порог видимости
+## `threshold_deg` — visibility threshold
 
-| Ключ | Тип | По умолчанию | Описание |
-|------|-----|--------------|----------|
-| `threshold_deg` | float | 5.0 | Минимальный угол места (°) для учёта спутника видимым |
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| `threshold_deg` | float | 5.0 | Minimum elevation (°) to consider satellite visible |
 
-## `n_obs_per_pass` — якорей на проход
+## `n_obs_per_pass` — anchors per pass
 
-| Ключ | Тип | По умолчанию | Описание |
-|------|-----|--------------|----------|
-| `n_obs_per_pass` | int | 60 | Число равномерно распределённых точек наблюдения в проходе |
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| `n_obs_per_pass` | int | 60 | Number of uniformly distributed observation points per pass |
 
-## `window_days` — окно поиска проходов
+## `window_days` — pass search window
 
-| Ключ | Тип | По умолчанию | Описание |
-|------|-----|--------------|----------|
-| `window_days` | float | 2.0 | Полный диапазон окна вокруг эпохи TLE (±1 день по умолчанию) |
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| `window_days` | float | 2.0 | Full window range around TLE epoch (±1 day by default) |
 
-## `window_center_offset_days` — сдвиг центра окна
+## `window_center_offset_days` — window center offset
 
-| Ключ | Тип | По умолчанию | Описание |
-|------|-----|--------------|----------|
-| `window_center_offset_days` | float | 0.0 | Сдвиг центра окна relative к эпохе TLE (дни) |
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| `window_center_offset_days` | float | 0.0 | Window center offset relative to TLE epoch (days) |
 
-## `leo_filter` — фильтр по классу орбиты
+## `leo_filter` — orbit class filter
 
-| Ключ | Тип | По умолчанию | Описание |
-|------|-----|--------------|----------|
-| `enabled` | bool | true | Включить фильтр |
-| `min_mean_motion` | float | 11.25 | Минимальное среднее движение (оборотов/сутки) |
-| `max_ecc` | float | 0.30 | Максимальная эксцентриситет |
-| `min_perigee_km` | float | 160.0 | Минимальный перигей (км) |
-| `max_apogee_km` | float | 2000.0 | Максимальный апогей (км) |
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| `enabled` | bool | true | Enable filter |
+| `min_mean_motion` | float | 11.25 | Minimum mean motion (revolutions/day) |
+| `max_ecc` | float | 0.30 | Maximum eccentricity |
+| `min_perigee_km` | float | 160.0 | Minimum perigee (km) |
+| `max_apogee_km` | float | 2000.0 | Maximum apogee (km) |
 
-Отключите (`enabled: false`), если нужны все классы орбит (LEO/MEO/GEO/HEO).
+Disable (`enabled: false`) if you need all orbit classes (LEO/MEO/GEO/HEO).
 
-## `observation_noise` — шум на якорных углах
+## `observation_noise` — noise on anchor angles
 
-Добавляется к Az/El **перед** вычислением производных и трек-компрессии.
+Added to Az/El **before** computing derivatives and track compression.
 
-| Ключ | Тип | По умолчанию | Описание |
-|------|-----|--------------|----------|
-| `enabled` | bool | false | Включить шум |
-| `az_sigma_deg` | float | 0.5 | σ азимута (град) |
-| `el_sigma_deg` | float | 0.5 | σ угла места (град) |
-| `derivative_dt_sec` | float | 0.1 | Шаг для конечных разностей производных (с) |
-| `distribution` | str | "gaussian" | Только `gaussian` поддерживается |
-| `seed` | int | 42 | Seed шума; детерминирован по `(tle_index, pass_index)` |
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| `enabled` | bool | false | Enable noise |
+| `az_sigma_deg` | float | 0.5 | Azimuth σ (deg) |
+| `el_sigma_deg` | float | 0.5 | Elevation σ (deg) |
+| `derivative_dt_sec` | float | 0.1 | Step for finite-difference derivatives (s) |
+| `distribution` | str | "gaussian" | Only `gaussian` supported |
+| `seed` | int | 42 | Noise seed; deterministic per `(tle_index, pass_index)` |
 
-## `observation_noise.passive` — пассивный шум (пилот окон 60x5с)
+## `observation_noise.passive` — passive noise (60×5 s window pilot W-IN/W-OUT)
 
-Реалистичный радиоэлектронный шум для окна W-IN/W-OUT.
+Realistic radio-electronic noise for the W-IN/W-OUT window pilot.
 
-| Ключ | Тип | По умолчанию | Описание |
-|------|-----|--------------|----------|
-| `enabled` | bool | false | Включить пассивный шум |
-| `el_dependent` | bool | true | Белый шум растёт к горизонту ~ 1/sin(el) |
-| `el_dep_k` | float | 0.5 | Коэффициент зависимости от угла места |
-| `el_floor_deg` | float | 5.0 | Нижний предел угла места для масштабирования |
-| `bias_sigma_deg` | float | 0.2 | Per-pass константный сдвиг (град) |
-| `ou_sigma_deg` | float | 0.2 | σ OU-процесса (град) |
-| `ou_tau_s` | float | 5.0 | Время корреляции OU (с) |
-| `rfi_rate` | float | 0.015 | Доля импульсных выбросов RFI |
-| `rfi_scale_deg` | float | 5.0 | Амплитуда RFI (град) |
-| `gap_mean_per_pass` | float | 1.0 | Среднее число пропусков на проход |
-| `gap_min_s`, `gap_max_s` | float | 0.5 / 3.0 | Длина пропуска (с) |
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| `enabled` | bool | false | Enable passive noise |
+| `el_dependent` | bool | true | White noise grows toward horizon ~ 1/sin(el) |
+| `el_dep_k` | float | 0.5 | Elevation-dependence coefficient |
+| `el_floor_deg` | float | 5.0 | Minimum elevation for scaling |
+| `bias_sigma_deg` | float | 0.2 | Per-pass constant bias (deg) |
+| `ou_sigma_deg` | float | 0.2 | OU process σ (deg) |
+| `ou_tau_s` | float | 5.0 | OU correlation time (s) |
+| `rfi_rate` | float | 0.015 | RFI impulse outlier fraction |
+| `rfi_scale_deg` | float | 5.0 | RFI amplitude (deg) |
+| `gap_mean_per_pass` | float | 1.0 | Average number of gaps per pass |
+| `gap_min_s`, `gap_max_s` | float | 0.5 / 3.0 | Gap duration (s) |
 
-## `track_compression` — компрессия трека (направление A)
+## `track_compression` — track compression (direction A)
 
-Робастный Huber-фит сырого 10 Гц стрика в сглаженный ECI LOS.
+Robust Huber fit of raw 10 Hz stream into smoothed ECI LOS.
 
-| Ключ | Тип | По умолчанию | Описание |
-|------|-----|--------------|----------|
-| `enabled` | bool | false | Включить трек-компрессию |
-| `sample_dt` | float | 0.1 | Дискретизация сырого стрима (с) |
-| `window_sec` | float | 5.0 | Ширина основного окна фита (с) |
-| `window_sec_list` | list | [] | Дополнительные окна (например [10.0, 20.0]) |
-| `poly_order` | int | 2 | Степень полинома (2 = квадратичный) |
-| `huber_iters` | int | 3 | Итерации Huber IRLS |
-| `huber_c` | float | 1.345 | Параметр Huber |
-| `min_window_samples` | int | 8 | Минимум отсчётов в окне |
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| `enabled` | bool | false | Enable track compression |
+| `sample_dt` | float | 0.1 | Raw stream sampling (s) |
+| `window_sec` | float | 5.0 | Main fit window width (s) |
+| `window_sec_list` | list | [] | Additional windows (e.g. [10.0, 20.0]) |
+| `poly_order` | int | 2 | Polynomial degree (2 = quadratic) |
+| `huber_iters` | int | 3 | Huber IRLS iterations |
+| `huber_c` | float | 1.345 | Huber parameter |
+| `min_window_samples` | int | 8 | Minimum samples in window |
 
-Работает только при `observation_noise.enabled: true`.
+Works only when `observation_noise.enabled: true`.
 
-## `window_pilot` — пилот окон 60x5с (W-IN/W-OUT)
+## `window_pilot` — 60×5 s window pilot (W-IN/W-OUT)
 
-Для обучения фильтр-сети деноизинга.
+For training denoising filter network.
 
-| Ключ | Тип | По умолчанию | Описание |
-|------|-----|--------------|----------|
-| `enabled` | bool | false | Включить пилот окон |
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| `enabled` | bool | false | Enable window pilot |
 | `mode` | str | "passive" | `passive` \| `white` \| `clean` |
-| `passes_per_file` | int | 200 | Окон в одном .npz файле |
+| `passes_per_file` | int | 200 | Windows per .npz file |
 
-## `output` — выходные чанки
+## `output` — output chunks
 
-| Ключ | Тип | По умолчанию | Описание |
-|------|-----|--------------|----------|
-| `dir` | str | "outputs" | Директория для parquet-файлов |
-| `prefix` | str | "sat_passes_chunk" | Префикс имён файлов |
-| `max_chunk_rows` | int | 245000 | Строк в одном parquet-файле |
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| `dir` | str | "outputs" | Directory for parquet files |
+| `prefix` | str | "sat_passes_chunk" | File name prefix |
+| `max_chunk_rows` | int | 245000 | Rows per parquet file |
 
-## `runtime` — параметры выполнения
+## `runtime` — execution parameters
 
-| Ключ | Тип | По умолчанию | Описание |
-|------|-----|--------------|----------|
-| `workers` | int | 16 | Число процессов (0 = авто по CPU) |
-| `seed` | int | 42 | Основной seed генерации |
-| `max_satellites` | int | 20000 | Лимит спутников (None = все) |
-| `save_state_every` | int | 500 | Чекпоинт каждые N спутников |
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| `workers` | int | 16 | Number of processes (0 = auto by CPU) |
+| `seed` | int | 42 | Main generation seed |
+| `max_satellites` | int | 20000 | Satellite limit (None = all) |
+| `save_state_every` | int | 500 | Checkpoint every N satellites |
 
-## Пример минимального конфига
+## Minimal Config Example
 
 ```yaml
 station:
   lat_deg: 55.7558
   lon_deg: 37.6173
-  alt_km: 0.0
+  alt_km: 0.156
 
 threshold_deg: 5.0
 n_obs_per_pass: 60

@@ -77,9 +77,9 @@ python -m satpass_gen.validate_output outputs
 
 ## Документация
 
-* [docs/architecture.md](docs/architecture.md) — архитектура конвейера одного спутника.
-* [docs/config_reference.md](docs/config_reference.md) — полное описание всех параметров YAML.
-* [docs/ci_cd.md](docs/ci_cd.md) — запуск CI/CD и сборка релизов.
+* [docs/architecture_RU.md](docs/architecture_RU.md) — архитектура конвейера одного спутника.
+* [docs/config_reference_RU.md](docs/config_reference_RU.md) — полное описание всех параметров YAML.
+* [docs/ci_cd_RU.md](docs/ci_cd_RU.md) — запуск CI/CD и сборка релизов.
 * [AGENTS.md](AGENTS.md) — инструкции для кодинг-агентов (контекст, команды, ограничения).
 * [README.md](README.md) — английская версия этого документа.
 
